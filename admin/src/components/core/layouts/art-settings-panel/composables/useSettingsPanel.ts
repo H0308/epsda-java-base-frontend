@@ -1,8 +1,9 @@
 import { ref, computed, watch } from 'vue'
 import { useSettingStore } from '@/store/modules/setting'
 import { storeToRefs } from 'pinia'
-import { useBreakpoints } from '@vueuse/core'
+import { useMediaQuery } from '@vueuse/core'
 import AppConfig from '@/config'
+import { MENU_DRAWER_MEDIA_QUERY } from '@/config/setting'
 import { SystemThemeEnum, MenuTypeEnum } from '@/enums/appEnum'
 import { mittBus } from '@/utils/sys'
 import { StorageConfig } from '@/utils'
@@ -25,9 +26,7 @@ export function useSettingsPanel() {
   // 响应式状态
   const showDrawer = ref(false)
 
-  // 使用 VueUse breakpoints 优化性能
-  const breakpoints = useBreakpoints({ tablet: 1000 })
-  const isMobile = breakpoints.smaller('tablet')
+  const isMobile = useMediaQuery(MENU_DRAWER_MEDIA_QUERY)
 
   // 记录窗口宽度变化前的菜单类型
   const getStoredDesktopMenuType = (): MenuTypeEnum | undefined => {

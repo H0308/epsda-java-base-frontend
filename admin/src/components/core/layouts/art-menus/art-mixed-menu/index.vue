@@ -1,63 +1,71 @@
 <!-- 混合菜单 -->
 <template>
-  <div class="relative box-border flex-c w-full overflow-hidden">
+  <div class="relative box-border flex-c min-w-0 flex-1 overflow-hidden">
     <!-- 左侧滚动按钮 -->
-    <div v-show="showLeftArrow" class="button-arrow" @click="scroll('left')">
+    <button
+      v-show="showLeftArrow"
+      type="button"
+      class="button-arrow"
+      aria-label="向左滚动菜单"
+      @click="scroll('left')"
+    >
       <ElIcon>
         <ArrowLeft />
       </ElIcon>
-    </div>
+    </button>
 
     <!-- 滚动容器 -->
     <ElScrollbar
       ref="scrollbarRef"
+      class="min-w-0 flex-1"
       wrap-class="scrollbar-wrapper"
-      :horizontal="true"
       @scroll="handleScroll"
       @wheel="handleWheel"
     >
-      <div class="box-border flex-c flex-shrink-0 flex-nowrap h-15 whitespace-nowrap">
-        <template v-for="item in processedMenuList" :key="item.meta.title">
-          <div
-            v-if="!item.meta.isHide"
-            class="menu-item relative flex-shrink-0 h-10 px-3 text-sm flex-c c-p hover:text-theme"
-            :class="{
-              'menu-item-active text-theme': item.isActive
-            }"
-            @click="handleMenuJump(item, true)"
-          >
-            <ArtSvgIcon
-              :icon="item.meta.icon"
-              class="text-lg text-g-700 dark:text-g-800 mr-1"
-              :class="item.isActive && '!text-theme'"
-            />
-            <span
-              class="text-md text-g-700 dark:text-g-800"
-              :class="item.isActive && '!text-theme'"
-            >
-              {{ item.formattedTitle }}
-            </span>
-            <div v-if="item.meta.showBadge" class="art-badge art-badge-mixed" />
-          </div>
-        </template>
+      <div ref="menuContent" class="box-border flex-c h-15 w-max whitespace-nowrap">
+        <button
+          v-for="item in processedMenuList"
+          :key="item.path"
+          type="button"
+          class="menu-item relative flex-shrink-0 h-10 px-3 text-sm flex-c c-p hover:text-theme"
+          :class="{ 'menu-item-active text-theme': item.isActive }"
+          @click="handleMenuJump(item, true)"
+        >
+          <ArtSvgIcon
+            :icon="item.meta.icon"
+            class="text-lg text-g-700 dark:text-g-800 mr-1"
+            :class="item.isActive && '!text-theme'"
+          />
+          <span class="text-md text-g-700 dark:text-g-800" :class="item.isActive && '!text-theme'">
+            {{ item.formattedTitle }}
+          </span>
+          <span v-if="item.meta.showBadge" class="art-badge art-badge-mixed" />
+        </button>
       </div>
     </ElScrollbar>
 
     <!-- 右侧滚动按钮 -->
-    <div v-show="showRightArrow" class="button-arrow right-2" @click="scroll('right')">
+    <button
+      v-show="showRightArrow"
+      type="button"
+      class="button-arrow right-2"
+      aria-label="向右滚动菜单"
+      @click="scroll('right')"
+    >
       <ElIcon>
         <ArrowRight />
       </ElIcon>
-    </div>
+    </button>
   </div>
 </template>
 
 <script setup lang="ts">
-  import { ref, computed, onMounted, nextTick } from 'vue'
+  import { ref, computed } from 'vue'
   import { ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
-  import { useThrottleFn } from '@vueuse/core'
+  import { useResizeObserver, useThrottleFn } from '@vueuse/core'
+  import type { ScrollbarInstance } from 'element-plus'
   import { formatMenuTitle } from '@/utils/router'
-  import { handleMenuJump } from '@/utils/navigation'
+  import { containsMenuPath, getVisibleMenuItems, handleMenuJump } from '@/utils/navigation'
   import type { AppRouteRecord } from '@/types/router'
 
   defineOptions({ name: 'ArtMixedMenu' })
@@ -80,7 +88,9 @@
     list: () => []
   })
 
-  const scrollbarRef = ref<any>()
+  const scrollbarRef = ref<ScrollbarInstance>()
+  const menuContent = ref<HTMLElement>()
+  const scrollWrap = computed(() => scrollbarRef.value?.wrapRef)
   const showLeftArrow = ref(false)
   const showRightArrow = ref(false)
 
@@ -105,36 +115,13 @@
   })
 
   /**
-   * 判断菜单项是否为激活状态
-   * 递归检查子菜单中是否包含当前路径
-   * @param item 菜单项数据
-   * @returns 是否为激活状态
-   */
-  const isMenuItemActive = (item: AppRouteRecord): boolean => {
-    const activePath = currentActivePath.value
-
-    // 如果有子菜单，递归检查子菜单
-    if (item.children?.length) {
-      return item.children.some((child) => {
-        if (child.children?.length) {
-          return isMenuItemActive(child)
-        }
-        return child.path === activePath
-      })
-    }
-
-    // 直接比较路径
-    return item.path === activePath
-  }
-
-  /**
    * 预处理菜单列表
    * 缓存每个菜单项的激活状态和格式化标题
    */
   const processedMenuList = computed<ProcessedMenuItem[]>(() => {
-    return props.list.map((item) => ({
+    return getVisibleMenuItems(props.list).map((item) => ({
       ...item,
-      isActive: isMenuItemActive(item),
+      isActive: containsMenuPath(item, currentActivePath.value),
       formattedTitle: formatMenuTitle(item.meta.title)
     }))
   })
@@ -144,15 +131,16 @@
    * 根据滚动位置显示/隐藏滚动按钮
    */
   const handleScrollCore = (): void => {
-    if (!scrollbarRef.value?.wrapRef) return
+    const wrap = scrollWrap.value
+    if (!wrap) return
 
-    const { scrollLeft, scrollWidth, clientWidth } = scrollbarRef.value.wrapRef
+    const { scrollLeft, scrollWidth, clientWidth } = wrap
 
     // 判断是否显示左侧滚动按钮
     showLeftArrow.value = scrollLeft > 0
 
     // 判断是否显示右侧滚动按钮
-    showRightArrow.value = scrollLeft + clientWidth < scrollWidth
+    showRightArrow.value = scrollWidth - clientWidth - scrollLeft > 1
   }
 
   /**
@@ -160,22 +148,24 @@
    * 调整节流间隔为16ms，约等于60fps
    */
   const handleScroll = useThrottleFn(handleScrollCore, 16)
+  useResizeObserver([scrollWrap, menuContent], handleScroll)
 
   /**
    * 滚动菜单容器
    * @param direction 滚动方向，left 或 right
    */
   const scroll = (direction: ScrollDirection): void => {
-    if (!scrollbarRef.value?.wrapRef) return
+    const wrap = scrollWrap.value
+    if (!wrap) return
 
-    const currentScroll = scrollbarRef.value.wrapRef.scrollLeft
+    const currentScroll = wrap.scrollLeft
     const targetScroll =
       direction === 'left'
         ? currentScroll - SCROLL_CONFIG.BUTTON_SCROLL_DISTANCE
         : currentScroll + SCROLL_CONFIG.BUTTON_SCROLL_DISTANCE
 
     // 平滑滚动到目标位置
-    scrollbarRef.value.wrapRef.scrollTo({
+    wrap.scrollTo({
       left: targetScroll,
       behavior: 'smooth'
     })
@@ -187,14 +177,8 @@
    * @param event 滚轮事件
    */
   const handleWheel = (event: WheelEvent): void => {
-    // 立即阻止默认滚动行为和事件冒泡，避免页面滚动
-    event.preventDefault()
-    event.stopPropagation()
-
-    // 直接处理滚动，提升响应性
-    if (!scrollbarRef.value?.wrapRef) return
-
-    const { wrapRef } = scrollbarRef.value
+    const wrapRef = scrollWrap.value
+    if (!wrapRef || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return
     const { scrollLeft, scrollWidth, clientWidth } = wrapRef
 
     // 使用更小的滚动步长，让滚动更平滑
@@ -205,23 +189,15 @@
     const scrollDelta = event.deltaY > 0 ? scrollStep : -scrollStep
     const targetScroll = Math.max(0, Math.min(scrollLeft + scrollDelta, scrollWidth - clientWidth))
 
-    // 立即滚动，无动画
+    if (targetScroll === scrollLeft) return
+
+    event.preventDefault()
     wrapRef.scrollLeft = targetScroll
 
     // 更新滚动按钮状态
     handleScrollCore()
   }
 
-  /**
-   * 初始化滚动状态
-   */
-  const initScrollState = (): void => {
-    nextTick(() => {
-      handleScrollCore()
-    })
-  }
-
-  onMounted(initScrollState)
 </script>
 
 <style scoped>

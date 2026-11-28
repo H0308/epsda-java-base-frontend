@@ -39,6 +39,7 @@
   } from '@/enums/authEnum'
   import { useAuth } from '@/hooks/core/useAuth'
   import { useTable } from '@/hooks/core/useTable'
+  import { formatLocalDateTime } from '@/utils/date'
   import { ElMessageBox, ElTag } from 'element-plus'
   import RoleEditDialog from './modules/role-edit-dialog.vue'
   import RolePermissionDialog from './modules/role-permission-dialog.vue'
@@ -82,7 +83,12 @@
           },
           { prop: 'sort', label: '排序', width: 75 },
           { prop: 'remark', label: '备注', minWidth: 160, showOverflowTooltip: true },
-          { prop: 'createTime', label: '创建时间', minWidth: 180 },
+          {
+            prop: 'createTime',
+            label: '创建时间',
+            minWidth: 180,
+            formatter: (row) => formatLocalDateTime(row.createTime)
+          },
           {
             prop: 'operation',
             label: '操作',

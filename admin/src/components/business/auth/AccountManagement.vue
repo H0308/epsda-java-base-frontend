@@ -61,6 +61,7 @@
   import { useAuth } from '@/hooks/core/useAuth'
   import { useTable } from '@/hooks/core/useTable'
   import { useUserStore } from '@/store/modules/user'
+  import { formatLocalDateTime } from '@/utils/date'
   import { ElAvatar, ElMessageBox, ElTag } from 'element-plus'
   import defaultAvatar from '@imgs/user/avatar.webp'
   import AccountRolesDialog from './AccountRolesDialog.vue'
@@ -149,13 +150,13 @@
           prop: 'lastLoginTime',
           label: '最近登录',
           minWidth: 180,
-          formatter: (row) => row.lastLoginTime?.replace('T', ' ') ?? ''
+          formatter: (row) => formatLocalDateTime(row.lastLoginTime)
         },
         {
           prop: 'createTime',
           label: '创建时间',
           minWidth: 180,
-          formatter: (row) => row.createTime.replace('T', ' ')
+          formatter: (row) => formatLocalDateTime(row.createTime)
         },
         {
           prop: 'operation',

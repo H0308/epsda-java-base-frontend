@@ -22,7 +22,27 @@
  * @author Art Design Pro Team
  */
 
-import { AppRouteRecord } from '@/types'
+import type { AppRouteRecord } from '@/types/router'
+import { RoutesAlias } from '@/router/routesAlias'
+
+export function getVisibleMenuItems(items: AppRouteRecord[]): AppRouteRecord[] {
+  return items.flatMap((item) => {
+    if (item.meta.isHide) return []
+
+    const children = item.children && getVisibleMenuItems(item.children)
+    const isPage = item.path?.trim() && item.component && item.component !== RoutesAlias.Layout
+
+    return children?.length || isPage || item.meta.link || item.meta.isIframe
+      ? [{ ...item, children }]
+      : []
+  })
+}
+
+export function containsMenuPath(item: AppRouteRecord, path: string): boolean {
+  return (
+    item.path === path || (item.children?.some((child) => containsMenuPath(child, path)) ?? false)
+  )
+}
 
 // 检查是否为 iframe 路由
 export function isIframe(url: string): boolean {

@@ -19,7 +19,7 @@
             <ElTooltip
               class="box-item"
               effect="dark"
-              :content="$t(menu.meta.title)"
+              :content="formatMenuTitle(menu.meta.title)"
               placement="right"
               :offset="15"
               :hide-after="0"
@@ -27,9 +27,7 @@
             >
               <div
                 :class="{
-                  'is-active': menu.meta.isFirstLevel
-                    ? menu.path === route.path
-                    : menu.path === firstLevelMenuPath
+                  'is-active': menu.path === activeTopMenu?.path
                 }"
                 :style="{
                   height: dualMenuShowText ? '60px' : '46px'
@@ -43,7 +41,7 @@
                   }"
                 />
                 <span v-if="dualMenuShowText" class="text-md text-g-700">
-                  {{ $t(menu.meta.title) }}
+                  {{ formatMenuTitle(menu.meta.title) }}
                 </span>
                 <div v-if="menu.meta.showBadge" class="art-badge art-badge-dual" />
               </div>
@@ -133,35 +131,33 @@
 
 <script setup lang="ts">
   import AppConfig from '@/config'
+  import { MENU_DRAWER_MEDIA_QUERY } from '@/config/setting'
   import { useSettingStore } from '@/store/modules/setting'
   import { MenuTypeEnum, MenuWidth } from '@/enums/appEnum'
   import { useMenuStore } from '@/store/modules/menu'
-  import { isIframe } from '@/utils/navigation'
-  import { handleMenuJump } from '@/utils/navigation'
+  import { containsMenuPath, getVisibleMenuItems, handleMenuJump } from '@/utils/navigation'
+  import { formatMenuTitle } from '@/utils/router'
   import SidebarSubmenu from './widget/SidebarSubmenu.vue'
   import { useCommon } from '@/hooks/core/useCommon'
-  import { useWindowSize, useTimeoutFn } from '@vueuse/core'
+  import { useMediaQuery, useTimeoutFn } from '@vueuse/core'
 
   defineOptions({ name: 'ArtSidebarMenu' })
 
-  const MOBILE_BREAKPOINT = 800
   const ANIMATION_DELAY = 350
   const MENU_CLOSE_WIDTH = MenuWidth.CLOSE
 
   const route = useRoute()
   const router = useRouter()
   const settingStore = useSettingStore()
+  const menuStore = useMenuStore()
 
   const { getMenuOpenWidth, menuType, uniqueOpened, dualMenuShowText, menuOpen, getMenuTheme } =
     storeToRefs(settingStore)
 
   // 组件内部状态
   const defaultOpenedMenus = ref<string[]>([])
-  const isMobileMode = ref(false)
+  const isMobileMode = useMediaQuery(MENU_DRAWER_MEDIA_QUERY)
   const showMobileModal = ref(false)
-
-  // 使用 VueUse 的窗口尺寸监听
-  const { width } = useWindowSize()
 
   // 菜单宽度相关
   const menuopenwidth = computed(() => getMenuOpenWidth.value)
@@ -175,41 +171,22 @@
   const isDualMenu = computed(() => menuType.value === MenuTypeEnum.DUAL_MENU)
   const isDualMenuCollapsed = computed(() => isDualMenu.value && !menuOpen.value)
 
-  // 移动端屏幕判断（使用 computed 避免重复计算）
-  const isMobileScreen = computed(() => width.value < MOBILE_BREAKPOINT)
-
   // 路由相关
-  const firstLevelMenuPath = computed(() => route.matched[0]?.path)
   const routerPath = computed(() => String(route.meta.activePath || route.path))
 
   // 菜单数据
-  const firstLevelMenus = computed(() => {
-    return useMenuStore().menuList.filter((menu) => !menu.meta.isHide)
-  })
+  const firstLevelMenus = computed(() => getVisibleMenuItems(menuStore.menuList))
+  const activeTopMenu = computed(() =>
+    firstLevelMenus.value.find((menu) => containsMenuPath(menu, routerPath.value))
+  )
 
   const menuList = computed(() => {
-    const menuStore = useMenuStore()
-    const allMenus = menuStore.menuList
-
     // 如果不是顶部左侧菜单或双列菜单，直接返回完整菜单列表
     if (!isTopLeftMenu.value && !isDualMenu.value) {
-      return allMenus
+      return firstLevelMenus.value
     }
 
-    // 处理 iframe 路径
-    if (isIframe(route.path)) {
-      return findIframeMenuList(route.path, allMenus)
-    }
-
-    // 处理一级菜单
-    if (route.meta.isFirstLevel) {
-      return []
-    }
-
-    // 返回当前顶级路径对应的子菜单
-    const currentTopPath = `/${route.path.split('/')[1]}`
-    const currentMenu = allMenus.find((menu) => menu.path === currentTopPath)
-    return currentMenu?.children ?? []
+    return activeTopMenu.value?.children ?? []
   })
 
   // 双列菜单收起时的滚动条样式
@@ -236,39 +213,13 @@
   /**
    * 延迟隐藏移动端模态框（使用 VueUse 的 useTimeoutFn）
    */
-  const { start: delayHideMobileModal } = useTimeoutFn(
+  const { start: delayHideMobileModal, stop: cancelHideMobileModal } = useTimeoutFn(
     () => {
       showMobileModal.value = false
     },
     ANIMATION_DELAY,
     { immediate: false }
   )
-
-  /**
-   * 查找 iframe 对应的二级菜单列表
-   */
-  const findIframeMenuList = (currentPath: string, menuList: any[]) => {
-    // 递归查找包含当前路径的菜单项
-    const hasPath = (items: any[]): boolean => {
-      for (const item of items) {
-        if (item.path === currentPath) {
-          return true
-        }
-        if (item.children && hasPath(item.children)) {
-          return true
-        }
-      }
-      return false
-    }
-
-    // 遍历一级菜单查找匹配的子菜单
-    for (const menu of menuList) {
-      if (menu.children && hasPath(menu.children)) {
-        return menu.children
-      }
-    }
-    return []
-  }
 
   const { homePath } = useCommon()
 
@@ -284,26 +235,14 @@
    */
   const toggleMenuVisibility = (): void => {
     settingStore.setMenuOpen(!menuOpen.value)
-
-    // 移动端模态框控制逻辑
-    if (isMobileScreen.value) {
-      if (!menuOpen.value) {
-        // 菜单即将打开，立即显示模态框
-        showMobileModal.value = true
-      } else {
-        // 菜单即将关闭，延迟隐藏模态框确保动画完成
-        delayHideMobileModal()
-      }
-    }
   }
 
   /**
    * 处理菜单关闭（来自子组件）
    */
   const handleMenuClose = (): void => {
-    if (isMobileScreen.value) {
+    if (isMobileMode.value) {
       settingStore.setMenuOpen(false)
-      delayHideMobileModal()
     }
   }
 
@@ -314,38 +253,20 @@
     settingStore.setDualMenuShowText(!dualMenuShowText.value)
   }
 
-  /**
-   * 监听窗口尺寸变化，自动处理移动端菜单
-   */
-  watch(width, (newWidth) => {
-    if (newWidth < MOBILE_BREAKPOINT) {
-      settingStore.setMenuOpen(false)
-      if (!menuOpen.value) {
+  watch(
+    [isMobileMode, menuOpen],
+    ([isMobile, isMenuOpen]) => {
+      cancelHideMobileModal()
+      if (!isMobile) {
         showMobileModal.value = false
-      }
-    } else {
-      showMobileModal.value = false
-    }
-  })
-
-  /**
-   * 监听菜单开关状态变化
-   */
-  watch(menuOpen, (isMenuOpen: boolean) => {
-    if (!isMobileScreen.value) {
-      // 大屏幕设备上，模态框始终隐藏
-      showMobileModal.value = false
-    } else {
-      // 小屏幕设备上，根据菜单状态控制模态框
-      if (isMenuOpen) {
-        // 菜单打开时立即显示模态框
+      } else if (isMenuOpen) {
         showMobileModal.value = true
-      } else {
-        // 菜单关闭时延迟隐藏模态框，确保动画完成
+      } else if (showMobileModal.value) {
         delayHideMobileModal()
       }
-    }
-  })
+    },
+    { immediate: true }
+  )
 </script>
 
 <style lang="scss" scoped>
