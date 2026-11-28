@@ -145,8 +145,18 @@
               statusLabels[toEnableStatus(row.status)]
             )
         },
-        { prop: 'lastLoginTime', label: '最近登录', minWidth: 180 },
-        { prop: 'createTime', label: '创建时间', minWidth: 180 },
+        {
+          prop: 'lastLoginTime',
+          label: '最近登录',
+          minWidth: 180,
+          formatter: (row) => row.lastLoginTime?.replace('T', ' ') ?? ''
+        },
+        {
+          prop: 'createTime',
+          label: '创建时间',
+          minWidth: 180,
+          formatter: (row) => row.createTime.replace('T', ' ')
+        },
         {
           prop: 'operation',
           label: '操作',
