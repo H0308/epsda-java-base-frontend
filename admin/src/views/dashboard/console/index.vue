@@ -5,7 +5,9 @@
       <div class="py-6 px-2">
         <h2 class="text-xl font-medium text-g-900">
           欢迎使用 {{ systemName }}
-          <span v-if="userInfo.userName" class="text-theme ml-1">{{ userInfo.userName }}</span>
+          <span v-if="userInfo.nickname || userInfo.username" class="text-theme ml-1">
+            {{ userInfo.nickname || userInfo.username }}
+          </span>
         </h2>
         <p class="mt-2 text-sm text-g-600">
           当前为精简后的后台管理基础脚手架，权限菜单采用后端动态下发模式（backend），可在该工作台上按业务需求扩展统计与快捷入口。

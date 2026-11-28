@@ -1,40 +1,30 @@
 import request from '@/utils/http'
 
-const isStaticPreview = import.meta.env.DEV && import.meta.env.VITE_PREVIEW_STATIC === 'true'
+const publicAuth = '/api/auth'
+const adminAuth = '/api/admin/auth'
 
-/**
- * 管理员登录
- * TODO: 联调时按 epsda-auth 实际管理员登录路径与入参/出参字段核对，并移除静态预览分支
- */
-export function fetchLogin(params: Api.Auth.LoginParams) {
-  if (isStaticPreview) {
-    return Promise.resolve<Api.Auth.LoginResponse>({
-      token: 'dev-preview-token'
-    })
-  }
-
-  return request.post<Api.Auth.LoginResponse>({
-    url: '/api/auth/admin/login',
-    params
-  })
+export function fetchLogin(data: Api.Auth.LoginParams) {
+  return request.post<Api.Auth.LoginResponse>({ url: `${publicAuth}/admin/login`, data })
 }
 
-/**
- * 获取当前登录管理员信息
- * TODO: 联调时按 epsda-auth 实际个人信息路径与出参字段核对，并移除静态预览分支
- */
-export function fetchGetUserInfo() {
-  if (isStaticPreview) {
-    return Promise.resolve<Api.Auth.UserInfo>({
-      userId: '1',
-      userName: 'Admin',
-      email: 'admin@epsda.local',
-      roles: ['R_SUPER'],
-      buttons: ['add', 'edit', 'delete']
-    })
-  }
+export function sendEmailCode(data: Api.Auth.SendEmailCodeRequest) {
+  return request.post<void>({ url: `${publicAuth}/email/code`, data, showSuccessMessage: true })
+}
 
-  return request.get<Api.Auth.UserInfo>({
-    url: '/api/admin/auth/profile'
-  })
+export function fetchGetUserInfo() {
+  return request.get<Api.Auth.AdminProfileVO>({ url: `${adminAuth}/me` })
+}
+
+export function logoutAdmin() {
+  return request.post<void>({ url: `${adminAuth}/logout`, skipSessionLogout: true })
+}
+
+export function changeAdminPassword(data: Api.Auth.ChangePasswordRequest) {
+  return request.put<void>({ url: `${adminAuth}/password`, data, showSuccessMessage: true })
+}
+
+export function uploadAdminAvatar(file: File) {
+  const data = new FormData()
+  data.append('file', file)
+  return request.post<string>({ url: `${adminAuth}/avatar`, data, showSuccessMessage: true })
 }

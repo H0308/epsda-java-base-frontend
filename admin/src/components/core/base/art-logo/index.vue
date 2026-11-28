@@ -1,11 +1,13 @@
 <!-- 系统logo -->
 <template>
   <div class="flex-cc">
-    <img :style="logoStyle" src="@imgs/common/logo.webp" alt="logo" class="w-full h-full" />
+    <img :style="logoStyle" :src="logo" alt="EPSDA" class="w-full h-full" />
   </div>
 </template>
 
 <script setup lang="ts">
+  import logo from '@imgs/common/epsda-logo.svg'
+
   defineOptions({ name: 'ArtLogo' })
 
   interface Props {

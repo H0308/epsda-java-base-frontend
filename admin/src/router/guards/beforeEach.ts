@@ -156,6 +156,15 @@ async function handleRouteGuard(
     return
   }
 
+  if (to.path === RoutesAlias.Login) {
+    if (userStore.isLogin && routeRegistry?.isRegistered()) {
+      next({ path: useMenuStore().homePath || '/', replace: true })
+    } else {
+      next()
+    }
+    return
+  }
+
   // 2. 检查路由初始化是否已失败（防止死循环）
   if (routeInitFailed) {
     // 已经失败过，仅放行真实静态页（排除 404 兜底路由），避免未注册动态路由时误落 404
@@ -211,7 +220,6 @@ function handleLoginStatus(
   }
 
   // 未登录且访问需要权限的页面，跳转到登录页并携带 redirect 参数
-  userStore.logOut()
   next({
     name: 'Login',
     query: { redirect: to.fullPath }
@@ -264,12 +272,19 @@ async function handleDynamicRoutes(
   pendingLoading = true
   loadingService.showLoading()
 
-  try {
-    // 1. 获取用户信息
-    await fetchUserInfo()
+  const userStore = useUserStore()
+  const token = userStore.accessToken
 
-    // 2. 获取菜单数据
-    const menuList = await menuProcessor.getMenuList()
+  try {
+    const { menus, ...profile } = await fetchGetUserInfo()
+    if (token !== userStore.accessToken) {
+      closeLoading()
+      next(false)
+      return
+    }
+    userStore.setUserInfo(profile)
+    userStore.checkAndClearWorktabs()
+    const menuList = menuProcessor.getMenuList(menus)
 
     // 3. 验证菜单数据
     if (!menuProcessor.validateMenuList(menuList)) {
@@ -342,9 +357,9 @@ async function handleDynamicRoutes(
     closeLoading()
 
     // 401 错误：axios 拦截器已处理退出登录，取消当前导航
-    if (isUnauthorizedError(error)) {
+    if (token !== userStore.accessToken || isUnauthorizedError(error)) {
       // 重置状态，允许重新登录后再次初始化
-      routeInitInProgress = false
+      if (token === userStore.accessToken) routeInitInProgress = false
       next(false)
       return
     }
@@ -364,31 +379,16 @@ async function handleDynamicRoutes(
 }
 
 /**
- * 获取用户信息
- */
-async function fetchUserInfo(): Promise<void> {
-  const userStore = useUserStore()
-  const data = await fetchGetUserInfo()
-  userStore.setUserInfo(data)
-  // 检查并清理工作台标签页（如果是不同用户登录）
-  userStore.checkAndClearWorktabs()
-}
-
-/**
  * 重置路由相关状态
  */
-export function resetRouterState(delay: number): void {
-  setTimeout(() => {
-    routeRegistry?.unregister()
-    IframeRouteManager.getInstance().clear()
+export function resetRouterState(): void {
+  routeRegistry?.unregister()
+  IframeRouteManager.getInstance().clear()
 
-    const menuStore = useMenuStore()
-    menuStore.removeAllDynamicRoutes()
-    menuStore.setMenuList([])
-
-    // 重置路由初始化状态，允许重新登录后再次初始化
-    resetRouteInitState()
-  }, delay)
+  const menuStore = useMenuStore()
+  menuStore.clearRemoveRouteFns()
+  menuStore.setMenuList([])
+  resetRouteInitState()
 }
 
 /**

@@ -138,13 +138,12 @@ export class RouteValidator {
   }
 
   /**
-   * 检测嵌套菜单的 Layout 组件配置
-   * 只有一级菜单才能使用 Layout，二级及以下菜单不能使用
+   * 嵌套目录使用 Layout 标记时需要提供子路由
    */
   private checkNestedIndexComponent(routes: AppRouteRecord[], level = 1): void {
     routes.forEach((route) => {
       // 检查二级及以下菜单是否错误使用了 Layout
-      if (level > 1 && route.component === RoutesAlias.Layout) {
+      if (level > 1 && route.component === RoutesAlias.Layout && !route.children?.length) {
         this.logLayoutError(route, level)
       }
 
@@ -171,10 +170,8 @@ export class RouteValidator {
 
     console.error(
       `[路由配置错误] 菜单 "${menuTitle}" (name: ${routeName}, path: ${routePath}) 配置错误\n` +
-        `  问题: ${level}级菜单不能使用 ${RoutesAlias.Layout} 作为 component\n` +
-        `  说明: 只有一级菜单才能使用 ${RoutesAlias.Layout}，二级及以下菜单应该指向具体的组件路径\n` +
-        `  当前配置: component: '${RoutesAlias.Layout}'\n` +
-        `  应该改为: component: '/your/component/path' 或留空 ''（如果是目录菜单）`
+        `  问题: ${level}级菜单使用了 ${RoutesAlias.Layout}，但没有子路由\n` +
+        `  建议: 为目录配置子路由，或将菜单指向页面组件`
     )
   }
 

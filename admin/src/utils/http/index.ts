@@ -21,20 +21,20 @@ import {
 } from './error'
 import { $t } from '@/locales'
 import { BaseResponse } from '@/types'
+import { router } from '@/router'
+import { RoutesAlias } from '@/router/routesAlias'
 
 const REQUEST_TIMEOUT = 15000
-const LOGOUT_DELAY = 500
 const MAX_RETRIES = 0
 const RETRY_DELAY = 1000
 const UNAUTHORIZED_DEBOUNCE_TIME = 3000
 const BEARER_PREFIX = 'Bearer '
 
 let isUnauthorizedErrorShown = false
-let unauthorizedTimer: ReturnType<typeof setTimeout> | null = null
-
 interface ExtendedAxiosRequestConfig extends AxiosRequestConfig {
   showErrorMessage?: boolean
   showSuccessMessage?: boolean
+  skipSessionLogout?: boolean
 }
 
 const { VITE_API_URL, VITE_WITH_CREDENTIALS } = import.meta.env
@@ -90,51 +90,30 @@ axiosInstance.interceptors.response.use(
     if (code === BIZ_SUCCESS_CODE) return response
 
     const httpStatus = resolveHttpStatusFromBizCode(code, response.status || ApiStatus.error)
-    if (httpStatus === ApiStatus.unauthorized) {
-      handleUnauthorizedError(message, code)
-    }
     throw createHttpError(message || $t('httpMsg.requestFailed'), httpStatus, code, response.data)
   },
-  (error) => {
-    if (error.response?.status === ApiStatus.unauthorized) {
-      handleUnauthorizedError(error.response?.data?.message, error.response?.data?.code)
-    }
-    return Promise.reject(handleError(error))
-  }
+  handleError
 )
 
 function createHttpError(message: string, code: number, bizCode?: string, data?: unknown) {
   return new HttpError(message, code, { bizCode, data })
 }
 
-function handleUnauthorizedError(message?: string, bizCode?: string): never {
-  const error = createHttpError(
-    message || $t('httpMsg.unauthorized'),
-    ApiStatus.unauthorized,
-    bizCode
+function shouldEndSession(config: ExtendedAxiosRequestConfig) {
+  return (
+    !config.skipSessionLogout &&
+    !config.url?.startsWith('/api/auth/') &&
+    router.currentRoute.value.path !== RoutesAlias.Login
   )
-
-  if (!isUnauthorizedErrorShown) {
-    isUnauthorizedErrorShown = true
-    logOut()
-    unauthorizedTimer = setTimeout(resetUnauthorizedError, UNAUTHORIZED_DEBOUNCE_TIME)
-    showError(error, true)
-    throw error
-  }
-
-  throw error
 }
 
-function resetUnauthorizedError() {
-  isUnauthorizedErrorShown = false
-  if (unauthorizedTimer) clearTimeout(unauthorizedTimer)
-  unauthorizedTimer = null
-}
-
-function logOut() {
+function showUnauthorizedError(error: HttpError) {
+  if (isUnauthorizedErrorShown) return
+  isUnauthorizedErrorShown = true
+  showError(error)
   setTimeout(() => {
-    useUserStore().logOut()
-  }, LOGOUT_DELAY)
+    isUnauthorizedErrorShown = false
+  }, UNAUTHORIZED_DEBOUNCE_TIME)
 }
 
 function shouldRetry(statusCode: number) {
@@ -176,6 +155,9 @@ async function request<T = any>(config: ExtendedAxiosRequestConfig): Promise<T> 
     config.params = undefined
   }
 
+  const userStore = useUserStore()
+  const token = userStore.accessToken
+
   try {
     const res = await axiosInstance.request<BaseResponse<T>>(config)
 
@@ -185,9 +167,15 @@ async function request<T = any>(config: ExtendedAxiosRequestConfig): Promise<T> 
 
     return res.data.data as T
   } catch (error) {
-    if (error instanceof HttpError && error.code !== ApiStatus.unauthorized) {
-      const showMsg = config.showErrorMessage !== false
-      showError(error, showMsg)
+    if (error instanceof HttpError) {
+      if (error.code === ApiStatus.unauthorized && shouldEndSession(config)) {
+        if (token && userStore.accessToken === token) {
+          userStore.logOut()
+          showUnauthorizedError(error)
+        }
+      } else {
+        showError(error, config.showErrorMessage !== false)
+      }
     }
     return Promise.reject(error)
   }

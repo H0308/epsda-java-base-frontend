@@ -40,51 +40,141 @@ declare namespace Api {
 
   /** 认证类型 */
   namespace Auth {
-    /** 管理员登录参数 */
-    interface LoginParams {
-      username: string
-      password: string
+    type LoginParams = {
+      email: string
+    } & (
+      | { loginMethod: 'PASSWORD'; password: string }
+      | { loginMethod: 'EMAIL_CODE'; verifyCode: string }
+    )
+
+    interface SendEmailCodeRequest {
+      email: string
+      accountType: import('@/enums/authEnum').AccountType
+      scene: import('@/enums/authEnum').VerifyCodeScene
     }
 
-    /** 管理员登录响应 */
+    interface ChangePasswordRequest {
+      oldPassword: string
+      newPassword: string
+    }
+
     interface LoginResponse {
-      token: string
-      refreshToken?: string
+      tokenName: string
+      tokenPrefix: string
+      tokenValue: string
+      tokenTimeout: number
+      accountType: import('@/enums/authEnum').AccountCode
+      accountId: string
+      email: string
+      nickname: string
+      avatar: string | null
+      roles: string[]
+      permissions: string[]
     }
 
-    /** 当前登录管理员信息 */
-    interface UserInfo {
-      userId: string
-      userName: string
-      email?: string
-      avatar?: string
+    interface AdminProfileVO {
+      id: string
+      email: string
+      username: string
+      nickname: string
+      avatar: string | null
+      lastLoginTime: string | null
       roles: string[]
-      buttons: string[]
+      permissions: string[]
+      menus: SystemManage.PermissionTreeVO[]
     }
+
+    type UserInfo = Omit<AdminProfileVO, 'menus'>
   }
 
-  /** 系统管理类型（角色页作为 useTable 参考范本） */
   namespace SystemManage {
-    /** 角色分页列表 */
-    type RoleList = Api.Common.PaginatedResponse<RoleListItem>
-
-    /** 角色列表项 */
-    interface RoleListItem {
-      roleId: string
-      roleName: string
-      roleCode: string
-      description: string
-      enabled: boolean
-      createTime: string
+    interface AccountPageQuery extends Common.CommonSearchParams {
+      keyword?: string
+      status?: import('@/enums/authEnum').EnableStatus
     }
 
-    /** 角色分页查询参数 */
-    type RoleSearchParams = Partial<
-      Pick<RoleListItem, 'roleId' | 'roleName' | 'roleCode' | 'description' | 'enabled'> &
-        Api.Common.CommonSearchParams & {
-          startTime: string | null
-          endTime: string | null
-        }
-    >
+    interface UserAccountVO {
+      id: string
+      email: string
+      nickname: string
+      avatar: string | null
+      status: import('@/enums/authEnum').StatusCode
+      lastLoginTime: string | null
+      createTime: string
+      roleIds: string[]
+    }
+
+    interface AdminAccountVO extends UserAccountVO {
+      username: string
+    }
+
+    interface AdminUpdateRequest {
+      nickname?: string
+      password?: string
+    }
+
+    interface AdminCreateRequest extends AdminUpdateRequest {
+      email: string
+      username: string
+      password: string
+      roleIds?: string[]
+    }
+
+    interface AssignRolesRequest {
+      roleIds: string[]
+    }
+
+    interface RoleVO {
+      id: string
+      accountType: import('@/enums/authEnum').AccountCode
+      roleName: string
+      roleCode: string
+      status: import('@/enums/authEnum').StatusCode
+      sort: number
+      remark: string
+      createTime: string
+      permissionIds: string[]
+    }
+
+    interface RoleSaveRequest {
+      accountType: import('@/enums/authEnum').AccountType
+      roleCode: string
+      roleName: string
+      status?: import('@/enums/authEnum').EnableStatus
+      sort?: number
+      remark?: string
+    }
+
+    interface AssignPermissionsRequest {
+      permissionIds: string[]
+    }
+
+    interface PermissionTreeVO {
+      id: string
+      accountType: import('@/enums/authEnum').AccountCode
+      parentId: string
+      permType: import('@/enums/authEnum').PermissionCode
+      permName: string
+      permCode: string
+      routePath: string
+      component: string
+      icon: string
+      sort: number
+      status: import('@/enums/authEnum').StatusCode
+      children: PermissionTreeVO[]
+    }
+
+    interface PermissionSaveRequest {
+      accountType: import('@/enums/authEnum').AccountType
+      parentId?: string
+      permType: import('@/enums/authEnum').PermissionType
+      permName: string
+      permCode: string
+      routePath?: string
+      component?: string
+      icon?: string
+      sort?: number
+      status?: import('@/enums/authEnum').EnableStatus
+    }
   }
 }

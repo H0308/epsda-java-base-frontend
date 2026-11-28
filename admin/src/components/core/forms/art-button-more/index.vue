@@ -8,6 +8,7 @@
           <template v-for="item in list" :key="item.key">
             <ElDropdownItem
               v-if="!item.auth || hasAuth(item.auth)"
+              v-auth="item.auth"
               :disabled="item.disabled"
               @click="handleClick(item)"
             >
@@ -66,6 +67,7 @@
   }>()
 
   const handleClick = (item: ButtonMoreItem) => {
+    if (item.disabled || (item.auth && !hasAuth(item.auth))) return
     emit('click', item)
   }
 </script>

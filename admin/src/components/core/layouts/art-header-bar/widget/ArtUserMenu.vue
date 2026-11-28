@@ -1,97 +1,42 @@
-<!-- 用户菜单 -->
 <template>
   <ElPopover
-    ref="userMenuPopover"
+    v-model:visible="visible"
     placement="bottom-end"
     :width="240"
-    :hide-after="0"
     :offset="10"
-    trigger="hover"
+    trigger="click"
     :show-arrow="false"
     popper-class="user-menu-popover"
-    popper-style="padding: 5px 16px;"
   >
     <template #reference>
-      <img
-        class="size-8.5 mr-5 c-p rounded-full max-sm:w-6.5 max-sm:h-6.5 max-sm:mr-[16px]"
-        :src="userAvatar"
-        alt="avatar"
-      />
+      <button type="button" class="mr-5 cursor-pointer rounded-full" aria-label="管理员菜单">
+        <img class="size-8.5 rounded-full max-sm:size-6.5" :src="userAvatar" alt="" />
+      </button>
     </template>
-    <template #default>
-      <div class="pt-3 pb-3">
-        <div class="flex-c pb-3 px-0 border-b border-g-300/80">
-          <img
-            class="w-10 h-10 mr-3 ml-0 overflow-hidden rounded-full float-left"
-            :src="userAvatar"
-            alt="avatar"
-          />
-          <div class="w-[calc(100%-60px)] h-full">
-            <span class="block text-sm font-medium text-g-800 truncate">{{
-              userInfo.userName || '管理员'
-            }}</span>
-            <span v-if="userInfo.email" class="block mt-0.5 text-xs text-g-500 truncate">{{
-              userInfo.email
-            }}</span>
-          </div>
-        </div>
-        <div class="log-out c-p" @click="loginOut">
-          {{ $t('topBar.user.logout') }}
-        </div>
+    <div class="flex items-center gap-3 border-b border-g-300/80 pb-3">
+      <img class="size-10 rounded-full" :src="userAvatar" alt="" />
+      <div class="min-w-0">
+        <span class="block truncate text-sm font-medium text-g-800">
+          {{ userInfo.nickname || userInfo.username || '管理员' }}
+        </span>
+        <span v-if="userInfo.email" class="block truncate text-xs text-g-500">
+          {{ userInfo.email }}
+        </span>
       </div>
-    </template>
+    </div>
+    <AdminSessionActions @close-menu="visible = false" />
   </ElPopover>
 </template>
 
 <script setup lang="ts">
-  import { useI18n } from 'vue-i18n'
-  import { ElMessageBox } from 'element-plus'
+  import AdminSessionActions from '@/components/business/auth/AdminSessionActions.vue'
   import { useUserStore } from '@/store/modules/user'
   import defaultAvatar from '@imgs/user/avatar.webp'
 
   defineOptions({ name: 'ArtUserMenu' })
 
-  const { t } = useI18n()
   const userStore = useUserStore()
-
   const { getUserInfo: userInfo } = storeToRefs(userStore)
-  const userMenuPopover = ref()
-
+  const visible = ref(false)
   const userAvatar = computed(() => userInfo.value.avatar || defaultAvatar)
-
-  const loginOut = (): void => {
-    closeUserMenu()
-    setTimeout(() => {
-      ElMessageBox.confirm(t('common.logOutTips'), t('common.tips'), {
-        confirmButtonText: t('common.confirm'),
-        cancelButtonText: t('common.cancel'),
-        customClass: 'login-out-dialog'
-      }).then(() => {
-        userStore.logOut()
-      })
-    }, 200)
-  }
-
-  const closeUserMenu = (): void => {
-    setTimeout(() => {
-      userMenuPopover.value?.hide()
-    }, 100)
-  }
 </script>
-
-<style scoped>
-  @reference '@styles/core/tailwind.css';
-
-  .log-out {
-    @apply py-1.5
-    mt-4
-    text-xs
-    text-center
-    border
-    border-g-400
-    rounded-md
-    transition-all
-    duration-200
-    hover:shadow-xl;
-  }
-</style>

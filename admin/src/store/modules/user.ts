@@ -27,8 +27,6 @@ export const useUserStore = defineStore(
     const searchHistory = ref<AppRouteRecord[]>([])
     // 访问令牌
     const accessToken = ref('')
-    // 刷新令牌
-    const refreshToken = ref('')
 
     const getUserInfo = computed(() => info.value)
     const getSettingState = computed(() => useSettingStore().$state)
@@ -38,35 +36,33 @@ export const useUserStore = defineStore(
       info.value = newInfo
     }
 
-    const setLoginStatus = (status: boolean) => {
-      isLogin.value = status
-    }
-
     const setSearchHistory = (list: AppRouteRecord[]) => {
       searchHistory.value = list
     }
 
-    const setToken = (newAccessToken: string, newRefreshToken?: string) => {
-      accessToken.value = newAccessToken
-      if (newRefreshToken) {
-        refreshToken.value = newRefreshToken
-      }
-    }
-
-    const logOut = () => {
-      const currentUserId = info.value.userId
+    const clearSession = () => {
+      const currentUserId = info.value.id
       if (currentUserId) {
         localStorage.setItem(StorageConfig.LAST_USER_ID_KEY, String(currentUserId))
       }
 
       info.value = {}
+      searchHistory.value = []
       isLogin.value = false
       accessToken.value = ''
-      refreshToken.value = ''
       sessionStorage.removeItem('iframeRoutes')
       useMenuStore().setHomePath('')
-      resetRouterState(500)
+      resetRouterState()
+    }
 
+    const startSession = (token: string) => {
+      clearSession()
+      accessToken.value = token
+      isLogin.value = true
+    }
+
+    const logOut = () => {
+      clearSession()
       const currentRoute = router.currentRoute.value
       const redirect = currentRoute.path !== '/auth/login' ? currentRoute.fullPath : undefined
       router.push({
@@ -77,7 +73,7 @@ export const useUserStore = defineStore(
 
     const checkAndClearWorktabs = () => {
       const lastUserId = localStorage.getItem(StorageConfig.LAST_USER_ID_KEY)
-      const currentUserId = info.value.userId
+      const currentUserId = info.value.id
 
       if (!currentUserId || !lastUserId) return
 
@@ -96,14 +92,12 @@ export const useUserStore = defineStore(
       info,
       searchHistory,
       accessToken,
-      refreshToken,
       getUserInfo,
       getSettingState,
       getWorktabState,
       setUserInfo,
-      setLoginStatus,
       setSearchHistory,
-      setToken,
+      startSession,
       logOut,
       checkAndClearWorktabs
     }

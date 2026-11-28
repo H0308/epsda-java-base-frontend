@@ -10,7 +10,7 @@
 import type { AppRouteRecord } from '@/types/router'
 import { useUserStore } from '@/store/modules/user'
 import { useAppMode } from '@/hooks/core/useAppMode'
-import { fetchGetMenuList } from '@/api/system-manage'
+import { adaptPermissionMenus } from './adaptPermissionMenus'
 import { asyncRoutes } from '../routes/asyncRoutes'
 import { RoutesAlias } from '../routesAlias'
 import { formatMenuTitle } from '@/utils'
@@ -19,14 +19,14 @@ export class MenuProcessor {
   /**
    * 获取菜单数据
    */
-  async getMenuList(): Promise<AppRouteRecord[]> {
+  getMenuList(menus: Api.SystemManage.PermissionTreeVO[]): AppRouteRecord[] {
     const { isFrontendMode } = useAppMode()
 
     let menuList: AppRouteRecord[]
     if (isFrontendMode.value) {
-      menuList = await this.processFrontendMenu()
+      menuList = this.processFrontendMenu()
     } else {
-      menuList = await this.processBackendMenu()
+      menuList = adaptPermissionMenus(menus)
     }
 
     // 在规范化路径之前，验证原始路径配置
@@ -39,7 +39,7 @@ export class MenuProcessor {
   /**
    * 处理前端控制模式的菜单
    */
-  private async processFrontendMenu(): Promise<AppRouteRecord[]> {
+  private processFrontendMenu(): AppRouteRecord[] {
     const userStore = useUserStore()
     const roles = userStore.info?.roles
 
@@ -51,14 +51,6 @@ export class MenuProcessor {
     }
 
     return this.filterEmptyMenus(menuList)
-  }
-
-  /**
-   * 处理后端控制模式的菜单
-   */
-  private async processBackendMenu(): Promise<AppRouteRecord[]> {
-    const list = await fetchGetMenuList()
-    return this.filterEmptyMenus(list)
   }
 
   /**

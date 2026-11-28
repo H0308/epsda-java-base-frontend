@@ -11,6 +11,7 @@ import type { RouteRecordRaw } from 'vue-router'
 import type { AppRouteRecord } from '@/types/router'
 import { ComponentLoader } from './ComponentLoader'
 import { IframeRouteManager } from './IframeRouteManager'
+import { RoutesAlias } from '../routesAlias'
 
 interface ConvertedRoute extends Omit<RouteRecordRaw, 'children'> {
   id?: number
@@ -44,7 +45,7 @@ export class RouteTransformer {
       this.handleIframeRoute(converted, route, depth)
     } else if (this.isFirstLevelRoute(route, depth)) {
       this.handleFirstLevelRoute(converted, route, component as string)
-    } else {
+    } else if (!(depth > 0 && component === RoutesAlias.Layout && children?.length)) {
       this.handleNormalRoute(converted, component as string)
     }
 
