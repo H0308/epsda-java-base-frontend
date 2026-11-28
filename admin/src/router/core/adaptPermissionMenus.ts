@@ -5,11 +5,12 @@ import { RoutesAlias } from '../routesAlias'
 
 type PermissionNode = Api.SystemManage.PermissionTreeVO
 
-const authPageNames = new Map([
+const pageNamesByComponent = new Map([
   ['/system/auth/admin', 'AuthAdmin'],
   ['/system/auth/user', 'AuthUser'],
   ['/system/auth/role', 'AuthRole'],
-  ['/system/auth/permission', 'AuthPermission']
+  ['/system/auth/permission', 'AuthPermission'],
+  ['/system/dict', 'SystemDict']
 ])
 
 const seedIcons: Readonly<Record<string, string>> = {
@@ -49,7 +50,7 @@ export function adaptPermissionMenus(menus: PermissionNode[]): AppRouteRecord[] 
       const rawComponent = node.component?.trim() || ''
       if (!isDirectory && !rawComponent) return []
       const component = isDirectory ? RoutesAlias.Layout : `/${rawComponent.replace(/^\/+/, '')}`
-      const pageName = authPageNames.get(component.replace(/\/index$/, ''))
+      const pageName = pageNamesByComponent.get(component.replace(/\/index$/, ''))
       const keepAlive = Boolean(pageName && !usedNames.has(pageName))
       const name = pageName && keepAlive ? pageName : `AuthPermissionNode-${node.id}`
       usedNames.add(name)
