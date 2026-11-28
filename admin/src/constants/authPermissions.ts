@@ -5,6 +5,7 @@ export const authPermissions = {
     list: 'auth:admin:list',
     create: 'auth:admin:create',
     update: 'auth:admin:update',
+    resetPassword: 'auth:admin:reset-password',
     delete: 'auth:admin:delete',
     status: 'auth:admin:status',
     role: 'auth:admin:role'
@@ -12,6 +13,7 @@ export const authPermissions = {
   user: {
     list: 'auth:user:list',
     update: 'auth:user:update',
+    resetPassword: 'auth:user:reset-password',
     status: 'auth:user:status',
     delete: 'auth:user:delete',
     role: 'auth:user:role'

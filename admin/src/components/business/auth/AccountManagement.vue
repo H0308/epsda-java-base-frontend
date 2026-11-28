@@ -62,7 +62,7 @@
   import { useTable } from '@/hooks/core/useTable'
   import { useUserStore } from '@/store/modules/user'
   import { formatLocalDateTime } from '@/utils/date'
-  import { ElAvatar, ElMessageBox, ElTag } from 'element-plus'
+  import { ElAvatar, ElMessage, ElMessageBox, ElTag } from 'element-plus'
   import defaultAvatar from '@imgs/user/avatar.webp'
   import AccountRolesDialog from './AccountRolesDialog.vue'
 
@@ -198,6 +198,13 @@
         icon: 'ri:image-line'
       },
       {
+        key: 'resetPassword',
+        label: '重置密码',
+        auth: permissions.resetPassword,
+        disabled: locked,
+        icon: 'ri:key-2-line'
+      },
+      {
         key: 'status',
         label: statusLabel,
         auth: permissions.status,
@@ -248,13 +255,22 @@
 
     pendingAction.value = true
     try {
-      const confirmed = await ElMessageBox.confirm(
-        `确定${item.label}账号「${row.email}」吗？`,
-        '确认操作',
-        { type: 'warning' }
-      ).then(() => true, () => false)
+      const message =
+        item.key === 'resetPassword'
+          ? `确定重置账号「${row.email}」的密码吗？` +
+            '系统将生成随机密码并发送至该邮箱，同时使该账号当前登录态失效。'
+          : `确定${item.label}账号「${row.email}」吗？`
+      const confirmed = await ElMessageBox.confirm(message, '确认操作', { type: 'warning' }).then(
+        () => true,
+        () => false
+      )
       if (!confirmed) return
 
+      if (item.key === 'resetPassword') {
+        await actions.resetPassword(row.id)
+        ElMessage.success('密码已重置，新密码已发送至对方邮箱')
+        return
+      }
       if (item.key === 'delete') {
         await actions.remove(row.id)
         await refreshRemove()

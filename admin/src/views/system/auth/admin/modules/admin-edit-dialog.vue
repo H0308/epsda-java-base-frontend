@@ -18,13 +18,12 @@
       <ElFormItem label="昵称" prop="nickname">
         <ElInput v-model.trim="form.nickname" :maxlength="authLimits.name" />
       </ElFormItem>
-      <ElFormItem :label="row ? '重置密码' : '初始密码'" prop="password">
+      <ElFormItem v-if="!row" label="初始密码" prop="password">
         <ElInput
           v-model="form.password"
           type="password"
           autocomplete="new-password"
           :maxlength="authLimits.passwordMax"
-          :placeholder="row ? '留空则保留原密码' : undefined"
           show-password
         />
       </ElFormItem>
@@ -80,13 +79,15 @@
   const loadingRoles = ref(false)
   const roles = ref<Api.SystemManage.RoleVO[]>([])
 
-  const rules = computed<FormRules<Api.SystemManage.AdminCreateRequest>>(() => ({
-    email: props.row ? [] : emailRules,
-    username: props.row ? [] : [{ required: true, whitespace: true, message: '请输入用户名' }],
-    password: props.row
-      ? [passwordLengthRule]
-      : [{ required: true, message: '请输入初始密码' }, passwordLengthRule]
-  }))
+  const rules = computed<FormRules<Api.SystemManage.AdminCreateRequest>>(() =>
+    props.row
+      ? {}
+      : {
+          email: emailRules,
+          username: [{ required: true, whitespace: true, message: '请输入用户名' }],
+          password: [{ required: true, message: '请输入初始密码' }, passwordLengthRule]
+        }
+  )
 
   async function prepare() {
     form.email = props.row?.email ?? ''
@@ -117,7 +118,7 @@
       if (!(await formInstance.validate().catch(() => false))) return
       const { email, username, nickname, password, roleIds } = form
       if (props.row) {
-        await updateAdmin(props.row.id, { nickname, ...(password ? { password } : {}) })
+        await updateAdmin(props.row.id, { nickname })
       } else {
         await createAdmin({ email, username, nickname, password, roleIds })
       }

@@ -36,6 +36,9 @@ export function accountActions(accountType: AccountType) {
     resetAvatar(id: string) {
       return request.put<string>({ url: `${url}/${id}/avatar/reset`, showSuccessMessage: true })
     },
+    resetPassword(id: string) {
+      return request.put<void>({ url: `${url}/${id}/password/reset` })
+    },
     updateStatus(id: string, status: EnableStatus) {
       return request.put<void>({
         url: `${url}/${id}/status`,

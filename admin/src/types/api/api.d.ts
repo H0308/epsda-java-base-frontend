@@ -110,7 +110,6 @@ declare namespace Api {
 
     interface AdminUpdateRequest {
       nickname?: string
-      password?: string
     }
 
     interface AdminCreateRequest extends AdminUpdateRequest {
