@@ -10,7 +10,8 @@ const pageNamesByComponent = new Map([
   ['/system/auth/user', 'AuthUser'],
   ['/system/auth/role', 'AuthRole'],
   ['/system/auth/permission', 'AuthPermission'],
-  ['/system/dict', 'SystemDict']
+  ['/system/dict', 'SystemDict'],
+  ['/system/oper-log', 'SystemOperLog']
 ])
 
 const seedIcons: Readonly<Record<string, string>> = {
