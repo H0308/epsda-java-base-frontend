@@ -42,6 +42,7 @@ declare namespace Api {
   namespace Auth {
     type LoginParams = {
       email: string
+      captchaToken?: string
     } & (
       | { loginMethod: 'PASSWORD'; password: string }
       | { loginMethod: 'EMAIL_CODE'; verifyCode: string }
@@ -51,6 +52,58 @@ declare namespace Api {
       email: string
       accountType: import('@/enums/authEnum').AccountType
       scene: import('@/enums/authEnum').VerifyCodeScene
+      captchaToken?: string
+    }
+
+    interface CaptchaPolicyRequest {
+      scene: import('@/enums/authEnum').CaptchaScene
+      email?: string
+    }
+
+    interface CaptchaPolicyVO {
+      required: boolean
+      mode: import('@/enums/authEnum').CaptchaMode
+      captchaType: import('@/enums/authEnum').CaptchaType
+    }
+
+    interface CaptchaChallengeRequest {
+      scene: import('@/enums/authEnum').CaptchaScene
+    }
+
+    interface CaptchaChallengeVO {
+      captchaId: string
+      captchaType: import('@/enums/authEnum').CaptchaType
+      backgroundImage: string
+      templateImage: string
+      backgroundImageWidth: number
+      backgroundImageHeight: number
+      templateImageWidth: number
+      templateImageHeight: number
+      expireSeconds: number
+    }
+
+    interface CaptchaTrackPoint {
+      x: number
+      y: number
+      t: number
+      type: import('@/enums/authEnum').CaptchaTrackType
+    }
+
+    interface CaptchaVerifyRequest {
+      captchaId: string
+      scene: import('@/enums/authEnum').CaptchaScene
+      bgImageWidth: number
+      bgImageHeight: number
+      templateImageWidth?: number
+      templateImageHeight?: number
+      startTime: number
+      stopTime: number
+      trackList: CaptchaTrackPoint[]
+    }
+
+    interface CaptchaVerifyVO {
+      captchaToken: string
+      expireSeconds: number
     }
 
     interface ChangePasswordRequest {

@@ -80,15 +80,30 @@
         </div>
       </div>
     </div>
+
+    <SliderCaptchaDialog
+      v-model="captchaVisible"
+      :scene="captchaScene"
+      @success="handleCaptchaSuccess"
+      @cancel="handleCaptchaCancel"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-  import { fetchLogin, sendEmailCode } from '@/api/auth'
-  import { authLimits, LoginMethod, VerifyCodeScene } from '@/enums/authEnum'
+  import { fetchCaptchaPolicy, fetchLogin, sendEmailCode } from '@/api/auth'
+  import SliderCaptchaDialog from '@/components/business/auth/SliderCaptchaDialog.vue'
+  import {
+    AuthBizCode,
+    authLimits,
+    CaptchaScene,
+    LoginMethod,
+    VerifyCodeScene
+  } from '@/enums/authEnum'
   import { RoutesAlias } from '@/router/routesAlias'
   import { useUserStore } from '@/store/modules/user'
   import { emailRules, passwordLengthRule } from '@/utils/auth/formRules'
+  import { isHttpError } from '@/utils/http/error'
   import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 
   defineOptions({ name: 'Login' })
@@ -102,6 +117,9 @@
   const loading = ref(false)
   const sending = ref(false)
   const remainingSeconds = ref(0)
+  const captchaVisible = ref(false)
+  const captchaScene = ref<CaptchaScene>(CaptchaScene.ADMIN_LOGIN)
+  let pendingAction: 'login' | 'sendCode' | null = null
   let timer: ReturnType<typeof setInterval> | undefined
   let disposed = false
 
@@ -133,35 +151,55 @@
     }, 1000)
   }
 
-  async function handleSendCode() {
-    const formInstance = formRef.value
-    if (!formInstance || loading.value || sending.value || remainingSeconds.value) return
+  function openCaptchaDialog(action: 'login' | 'sendCode', scene: CaptchaScene) {
+    pendingAction = action
+    captchaScene.value = scene
+    captchaVisible.value = true
+  }
 
+  function handleCaptchaCancel() {
+    pendingAction = null
+  }
+
+  async function handleCaptchaSuccess(captchaToken: string) {
+    const action = pendingAction
+    pendingAction = null
+    if (disposed || !action) return
+
+    if (action === 'sendCode') {
+      await executeSendCode(captchaToken)
+      return
+    }
+    await executeLogin(captchaToken)
+  }
+
+  async function executeSendCode(captchaToken?: string) {
     sending.value = true
     try {
-      if (!(await formInstance.validateField('email').catch(() => false))) return
-      await sendEmailCode({ email: form.email, accountType: 'ADMIN', scene: VerifyCodeScene.LOGIN })
+      await sendEmailCode({
+        email: form.email,
+        accountType: 'ADMIN',
+        scene: VerifyCodeScene.LOGIN,
+        captchaToken
+      })
       if (!disposed) startCooldown()
-    } catch {
-      // 请求层已提示错误，保留邮箱以便重试。
+    } catch (error) {
+      if (!disposed && isHttpError(error) && error.bizCode === AuthBizCode.CAPTCHA_REQUIRED) {
+        openCaptchaDialog('sendCode', CaptchaScene.SEND_EMAIL_CODE)
+      }
     } finally {
       sending.value = false
     }
   }
 
-  async function handleSubmit() {
-    const formInstance = formRef.value
-    if (!formInstance || loading.value || sending.value) return
-
+  async function executeLogin(captchaToken?: string) {
     loading.value = true
     try {
-      if (!(await formInstance.validate().catch(() => false))) return
-
       const { email, password, verifyCode } = form
       const { tokenValue } = await fetchLogin(
         method.value === LoginMethod.PASSWORD
-          ? { email, loginMethod: LoginMethod.PASSWORD, password }
-          : { email, loginMethod: LoginMethod.EMAIL_CODE, verifyCode }
+          ? { email, loginMethod: LoginMethod.PASSWORD, password, captchaToken }
+          : { email, loginMethod: LoginMethod.EMAIL_CODE, verifyCode, captchaToken }
       )
       if (!tokenValue) {
         ElMessage.error('登录响应缺少访问令牌')
@@ -178,11 +216,76 @@
           ? redirect
           : '/'
       await router.replace(target)
-    } catch {
-      // 请求层已提示错误，保留表单以便重试。
+    } catch (error) {
+      if (!disposed && isHttpError(error) && error.bizCode === AuthBizCode.CAPTCHA_REQUIRED) {
+        openCaptchaDialog('login', CaptchaScene.ADMIN_LOGIN)
+      }
     } finally {
       loading.value = false
     }
+  }
+
+  async function handleSendCode() {
+    const formInstance = formRef.value
+    if (!formInstance || loading.value || sending.value || remainingSeconds.value) return
+
+    const valid = await formInstance.validateField('email').catch(() => false)
+    if (!valid) return
+
+    sending.value = true
+    let needCaptcha = false
+    try {
+      const policy = await fetchCaptchaPolicy({
+        scene: CaptchaScene.SEND_EMAIL_CODE,
+        email: form.email
+      })
+      needCaptcha = policy.required
+    } catch {
+      return
+    } finally {
+      sending.value = false
+    }
+
+    if (disposed) return
+    if (needCaptcha) {
+      openCaptchaDialog('sendCode', CaptchaScene.SEND_EMAIL_CODE)
+      return
+    }
+    await executeSendCode()
+  }
+
+  async function handleSubmit() {
+    const formInstance = formRef.value
+    if (!formInstance || loading.value || sending.value) return
+
+    const valid = await formInstance.validate().catch(() => false)
+    if (!valid) return
+
+    if (method.value === LoginMethod.EMAIL_CODE) {
+      await executeLogin()
+      return
+    }
+
+    loading.value = true
+    let needCaptcha = false
+    try {
+      const policy = await fetchCaptchaPolicy({
+        scene: CaptchaScene.ADMIN_LOGIN,
+        email: form.email
+      })
+      needCaptcha = policy.required
+    } catch {
+      return
+    } finally {
+      loading.value = false
+    }
+
+    if (disposed) return
+    if (needCaptcha) {
+      openCaptchaDialog('login', CaptchaScene.ADMIN_LOGIN)
+      return
+    }
+    await executeLogin()
   }
 
   onUnmounted(() => {

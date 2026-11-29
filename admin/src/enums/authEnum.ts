@@ -50,3 +50,35 @@ export const authLimits = {
 
 export const rootPermissionId = '0'
 export const builtInRoleCodes = ['SUPER_ADMIN', 'USER'] as const
+
+export const CaptchaScene = {
+  ADMIN_LOGIN: 'ADMIN_LOGIN',
+  USER_LOGIN: 'USER_LOGIN',
+  SEND_EMAIL_CODE: 'SEND_EMAIL_CODE'
+} as const
+export type CaptchaScene = (typeof CaptchaScene)[keyof typeof CaptchaScene]
+
+export const CaptchaMode = {
+  ALWAYS: 'ALWAYS',
+  RISK_BASED: 'RISK_BASED',
+  DISABLED: 'DISABLED'
+} as const
+export type CaptchaMode = (typeof CaptchaMode)[keyof typeof CaptchaMode]
+
+export const CaptchaType = {
+  SLIDER: 'SLIDER'
+} as const
+export type CaptchaType = (typeof CaptchaType)[keyof typeof CaptchaType]
+
+export const CaptchaTrackType = {
+  DOWN: 'DOWN',
+  MOVE: 'MOVE',
+  UP: 'UP'
+} as const
+export type CaptchaTrackType = (typeof CaptchaTrackType)[keyof typeof CaptchaTrackType]
+
+export const AuthBizCode = {
+  CAPTCHA_INVALID: 'A400004',
+  CAPTCHA_REQUIRED: 'A428001',
+  CAPTCHA_TOO_FREQUENT: 'A429005'
+} as const

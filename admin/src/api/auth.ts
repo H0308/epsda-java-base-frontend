@@ -28,3 +28,23 @@ export function uploadAdminAvatar(file: File) {
   data.append('file', file)
   return request.post<string>({ url: `${adminAuth}/avatar`, data, showSuccessMessage: true })
 }
+
+export function fetchCaptchaPolicy(data: Api.Auth.CaptchaPolicyRequest) {
+  return request.post<Api.Auth.CaptchaPolicyVO>({ url: `${publicAuth}/captcha/policy`, data })
+}
+
+export function fetchCaptchaChallenge(data: Api.Auth.CaptchaChallengeRequest) {
+  return request.post<Api.Auth.CaptchaChallengeVO>({
+    url: `${publicAuth}/captcha/challenge`,
+    data,
+    showErrorMessage: false
+  })
+}
+
+export function verifyCaptcha(data: Api.Auth.CaptchaVerifyRequest) {
+  return request.post<Api.Auth.CaptchaVerifyVO>({
+    url: `${publicAuth}/captcha/verify`,
+    data,
+    showErrorMessage: false
+  })
+}
