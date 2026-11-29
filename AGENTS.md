@@ -14,7 +14,7 @@
 
 前端仓库按应用端拆分一级目录，后台管理端直接平铺于 `admin/`（后续如扩展普通用户端可新建 `portal/` 或 `app/`）。`admin/src/` 严格遵守 Art Design Pro 分层边界：
 
-- `src/api/`：HTTP 接口声明层，按后端微服务与业务域拆分文件（如 `auth.ts`、`system-manage.ts`）。**只做请求路径、方法与类型声明，严禁在 API 层夹带弹窗、路由跳转或业务状态修改**。
+- `src/api/`：HTTP 接口声明层，按后端微服务与业务域拆分文件（如 `auth.ts`、`system-manage.ts`、`dict.ts`、`oper-log.ts`）。**只做请求路径、方法与类型声明，严禁在 API 层夹带弹窗、路由跳转或业务状态修改**。
 - `src/types/api/`：接口入参 DTO 与响应 VO 类型定义，使用全局 `Api` 命名空间或模块化导出，与后端接口文档保持一一对应。
 - `src/views/<module>/<page>/`：业务页面视图层，遵循「入口页面 `index.vue` + 同级 `modules/` 子组件目录」结构；页面专属搜索表单、新增/编辑弹窗、抽屉等子组件一律收敛至当前页面的 `modules/` 下，不向上污染全局组件目录。
 - `src/components/core/`：框架底层通用组件（布局、表格、表单、搜索栏、图标、异常页）。原则上保持通用性与稳定，**严禁在 `core/` 组件中混入特定业务逻辑**。
@@ -22,6 +22,7 @@
 - `src/hooks/`：可复用组合式函数，核心通用 Hook 位于 `hooks/core/`（如 `useTable`、`useAuth`、`useTheme`），业务 Hook 放于 `hooks/business/`。
 - `src/store/modules/`：Pinia 全局状态管理，仅存放跨页共享且有明确生命周期的状态（认证态、用户信息、动态菜单、全局界面设置、工作标签页、表格密度配置）。
 - `src/router/`：静态路由（`routes/staticRoutes.ts`）、动态路由核心处理器（`core/*`）与全局导航守卫（`guards/*`）。
+- `src/constants/`：集中收敛权限标识等业务常量（如 `authPermissions.ts`、`dictPermissions.ts`、`operLogPermissions.ts`）。
 - `src/config/`、`src/enums/`、`src/utils/`：全局配置、业务枚举常量与纯工具函数。
 
 ## 编码风格与工程工具链规范
@@ -64,12 +65,17 @@
 
 ### 列表与表格页标准范式
 
-参考保留范本 [views/system/role/index.vue](file:///e:/epsda-java-base/epsda-java-base-frontend/admin/src/views/system/role/index.vue)，所有管理端分页列表页统一采用「`ArtSearchBar` + `ArtTableHeader` + `ArtTable` + `useTable`」组合开发：
+参考保留范本 [views/system/auth/role/index.vue](file:///e:/epsda-java-base/epsda-java-base-frontend/admin/src/views/system/auth/role/index.vue)（也可参考 [views/system/dict/index.vue](file:///e:/epsda-java-base/epsda-java-base-frontend/admin/src/views/system/dict/index.vue) 与 [views/system/oper-log/index.vue](file:///e:/epsda-java-base/epsda-java-base-frontend/admin/src/views/system/oper-log/index.vue)），所有管理端分页列表页统一采用「`ArtSearchBar` + `ArtTableHeader` + `ArtTable` + `useTable`」组合开发：
 
 - 根容器使用 `art-full-height`，配合 `ElCard.art-table-card` 自动计算表格滚动高度，避免整页双滚动条。
 - 列表数据加载、分页、搜索防抖、刷新与列显隐配置统一交由 `useTable` 托管，初始分页参数使用 `{ pageNum: 1, pageSize: 20 }`，需要前端拆解的辅助字段（如日期区间 `daterange`）通过 `excludeParams` 排除，避免脏字段发往后端。
 - 列渲染中的状态标签与行内操作按钮使用 `columnsFactory` 配合 `h()` 与 `ArtButtonTable` / `ArtButtonMore` 统一输出，确保列顺序与列显隐受 `ArtTableHeader` 统一管理。
 - 新增、编辑、详情、分配权限等弹窗拆分为同级 `modules/<biz>-dialog.vue`，通过 `v-model` 绑定显隐状态，提交前必须执行 `formRef.value.validate()`，成功后 `emit('success')` 通知父页调用 `refreshData()` / `refreshCreate()` / `refreshUpdate()` / `refreshRemove()`。
+
+### 业务组件与 Hook 复用约定
+
+- 涉及数据字典下拉选择与状态标签展示时，统一复用 `hooks/business/useDict.ts` 以及 `components/business/dict/` 下的 `DictSelect`、`DictTag` 组件，避免在业务页面重复发起字典查询请求或硬编码状态文案。
+- 涉及人机行为滑块验证等认证通用交互时，优先复用 `components/business/auth/` 下已沉淀的 `SliderCaptchaDialog` 等业务组件。
 
 ### 状态管理与零魔法值
 

@@ -28,6 +28,8 @@ epsda-java-base-frontend/
 ├── AGENTS.md                        # 前端工程与联调规范
 ├── LICENSE                          # MIT 开源协议
 ├── README.md                        # 仓库说明文档
+├── docs/
+│   └── new-business-guide.md        # 新业务开发接入指南
 └── admin/                           # 后台管理端（Art Design Pro 3 精简版）
     ├── .env                         # 通用环境变量
     ├── .env.development             # 开发环境变量（含 Vite 代理配置）
@@ -101,4 +103,4 @@ pnpm dev
 
 ## 开发规范与开源协议
 
-编码风格、页面开发范式、HTTP 契约与样式规范请查阅仓库根目录的 [AGENTS.md](./AGENTS.md)。本项目基于 [MIT License](./LICENSE) 开源。
+新增管理端业务页面的完整落地步骤请参考 [新业务开发接入指南](./docs/new-business-guide.md)；编码风格、页面开发范式、HTTP 契约与样式规范请查阅仓库根目录的 [AGENTS.md](./AGENTS.md)。本项目基于 [MIT License](./LICENSE) 开源。
