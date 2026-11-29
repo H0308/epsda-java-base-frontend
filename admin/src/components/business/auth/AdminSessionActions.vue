@@ -1,15 +1,32 @@
 <template>
   <div class="mt-2 flex flex-col gap-1">
-    <ElButton class="!m-0" @click="openPasswordDialog">修改密码</ElButton>
-    <ElButton class="!m-0" :loading="uploading" @click="fileInput?.click()">更换头像</ElButton>
+    <ElButton class="!m-0" :disabled="sessionActionPending" @click="openPasswordDialog">
+      修改密码
+    </ElButton>
+    <ElButton
+      class="!m-0"
+      :disabled="sessionActionPending"
+      :loading="uploading"
+      @click="openAvatarPicker"
+    >
+      更换头像
+    </ElButton>
     <input
       ref="fileInput"
       type="file"
       hidden
+      :disabled="sessionActionPending"
       :accept="avatarExtensions.join(',')"
       @change="onFile"
     />
-    <ElButton class="!m-0" :loading="loggingOut" @click="handleLogout">退出登录</ElButton>
+    <ElButton
+      class="!m-0"
+      :disabled="sessionActionPending"
+      :loading="loggingOut"
+      @click="handleLogout"
+    >
+      退出登录
+    </ElButton>
   </div>
 
   <ElDialog
@@ -67,6 +84,7 @@
   const saving = ref(false)
   const uploading = ref(false)
   const loggingOut = ref(false)
+  const sessionActionPending = computed(() => saving.value || uploading.value || loggingOut.value)
 
   const avatarExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.webp']
   const avatarMimeTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/bmp', 'image/webp']
@@ -77,6 +95,7 @@
   }
 
   function openPasswordDialog() {
+    if (sessionActionPending.value || passwordVisible.value) return
     emit('close-menu')
     passwordVisible.value = true
   }
@@ -89,7 +108,7 @@
 
   async function savePassword() {
     const formInstance = formRef.value
-    if (!formInstance || saving.value) return
+    if (!formInstance || sessionActionPending.value) return
 
     saving.value = true
     try {
@@ -103,11 +122,16 @@
     }
   }
 
+  function openAvatarPicker() {
+    if (sessionActionPending.value || passwordVisible.value) return
+    fileInput.value?.click()
+  }
+
   async function onFile(event: Event) {
     const input = event.target as HTMLInputElement
     const file = input.files?.[0]
     input.value = ''
-    if (!file || uploading.value) return
+    if (!file || sessionActionPending.value || passwordVisible.value) return
 
     if (
       !avatarExtensions.some((ext) => file.name.toLowerCase().endsWith(ext)) ||
@@ -135,7 +159,7 @@
   }
 
   async function handleLogout() {
-    if (loggingOut.value) return
+    if (sessionActionPending.value || passwordVisible.value) return
     loggingOut.value = true
     emit('close-menu')
 

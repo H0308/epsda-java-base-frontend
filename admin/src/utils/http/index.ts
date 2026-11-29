@@ -14,6 +14,7 @@ import { useUserStore } from '@/store/modules/user'
 import { ApiStatus, BIZ_SUCCESS_CODE } from './status'
 import {
   HttpError,
+  getErrorMessage,
   handleError,
   resolveHttpStatusFromBizCode,
   showError,
@@ -28,9 +29,12 @@ const REQUEST_TIMEOUT = 15000
 const MAX_RETRIES = 0
 const RETRY_DELAY = 1000
 const UNAUTHORIZED_DEBOUNCE_TIME = 3000
+const TOO_MANY_REQUESTS_DEBOUNCE_TIME = 3000
 const BEARER_PREFIX = 'Bearer '
 
 let isUnauthorizedErrorShown = false
+let isTooManyRequestsErrorShown = false
+
 interface ExtendedAxiosRequestConfig extends AxiosRequestConfig {
   showErrorMessage?: boolean
   showSuccessMessage?: boolean
@@ -90,7 +94,12 @@ axiosInstance.interceptors.response.use(
     if (code === BIZ_SUCCESS_CODE) return response
 
     const httpStatus = resolveHttpStatusFromBizCode(code, response.status || ApiStatus.error)
-    throw createHttpError(message || $t('httpMsg.requestFailed'), httpStatus, code, response.data)
+    const errorMessage =
+      message ||
+      (httpStatus === ApiStatus.tooManyRequests
+        ? getErrorMessage(httpStatus)
+        : $t('httpMsg.requestFailed'))
+    throw createHttpError(errorMessage, httpStatus, code, response.data)
   },
   handleError
 )
@@ -114,6 +123,17 @@ function showUnauthorizedError(error: HttpError) {
   setTimeout(() => {
     isUnauthorizedErrorShown = false
   }, UNAUTHORIZED_DEBOUNCE_TIME)
+}
+
+function showTooManyRequestsError(error: HttpError, showMessage: boolean) {
+  const shouldShow = showMessage && !isTooManyRequestsErrorShown
+  if (shouldShow) {
+    isTooManyRequestsErrorShown = true
+    setTimeout(() => {
+      isTooManyRequestsErrorShown = false
+    }, TOO_MANY_REQUESTS_DEBOUNCE_TIME)
+  }
+  showError(error, shouldShow)
 }
 
 function shouldRetry(statusCode: number) {
@@ -173,6 +193,8 @@ async function request<T = any>(config: ExtendedAxiosRequestConfig): Promise<T> 
           userStore.logOut()
           showUnauthorizedError(error)
         }
+      } else if (error.code === ApiStatus.tooManyRequests) {
+        showTooManyRequestsError(error, config.showErrorMessage !== false)
       } else {
         showError(error, config.showErrorMessage !== false)
       }

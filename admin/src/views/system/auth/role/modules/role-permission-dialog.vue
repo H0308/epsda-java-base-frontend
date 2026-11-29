@@ -12,7 +12,7 @@
       {{ row?.roleName }}。父节点和子节点独立勾选，请按需选择目录、菜单和操作权限。
     </p>
     <div v-loading="loading" class="min-h-24 max-h-[55vh] overflow-auto">
-      <ElForm ref="formRef" :model="form">
+      <ElForm ref="formRef" :model="form" :disabled="saving || !loaded">
         <ElFormItem prop="permissionIds">
           <ElTree
             ref="tree"
@@ -84,6 +84,7 @@
   }
 
   function onCheck() {
+    if (saving.value || !loaded.value) return
     form.permissionIds = tree.value?.getCheckedKeys().map(String) ?? []
   }
 

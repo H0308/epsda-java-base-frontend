@@ -23,7 +23,7 @@
               v-auth="permissions.delete"
               type="danger"
               plain
-              :loading="pendingDelete === 'batch'"
+              :loading="deletingBatch"
               :disabled="!canBatchDelete"
               @click="deleteSelected"
             >
@@ -31,8 +31,8 @@
             </ElButton>
             <ElButton
               v-auth="permissions.clean"
-              :disabled="Boolean(pendingDelete)"
-              @click="cleanVisible = true"
+              :disabled="deletingBatch || deletingIds.size > 0"
+              @click="openCleanDialog"
             >
               清理历史日志
             </ElButton>
@@ -106,7 +106,8 @@
   const showSearchBar = ref(true)
   const searchForm = ref<OperLogSearchForm>({})
   const selectedIds = ref<string[]>([])
-  const pendingDelete = ref<DeleteAction>()
+  const deletingBatch = ref(false)
+  const deletingIds = reactive(new Set<string>())
   const logId = ref<string>()
   const detailVisible = ref(false)
   const cleanVisible = ref(false)
@@ -118,6 +119,7 @@
     loading,
     pagination,
     replaceSearchParams,
+    getData,
     getDataDebounced,
     handleSizeChange,
     handleCurrentChange,
@@ -193,7 +195,7 @@
           fixed: 'right',
           formatter: (row) =>
             h(ArtButtonMore, {
-              list: getActions(),
+              list: getActions(row),
               onClick: (item: ButtonMoreItem) => handleAction(item, row)
             })
         }
@@ -205,7 +207,8 @@
     () =>
       canDelete.value &&
       !loading.value &&
-      !pendingDelete.value &&
+      !deletingBatch.value &&
+      deletingIds.size === 0 &&
       !cleanVisible.value &&
       selectedIds.value.length > 0 &&
       selectedIds.value.length <= operLogLimits.batchDeleteMax
@@ -254,7 +257,7 @@
     selectedIds.value = []
   }
 
-  function getActions(): ButtonMoreItem[] {
+  function getActions(row: OperLog): ButtonMoreItem[] {
     return [
       { key: 'detail', label: '详情', auth: permissions.list, icon: 'ri:file-list-3-line' },
       {
@@ -262,7 +265,8 @@
         label: '删除',
         auth: permissions.delete,
         icon: 'ri:delete-bin-line',
-        disabled: loading.value || Boolean(pendingDelete.value) || cleanVisible.value
+        disabled:
+          loading.value || deletingBatch.value || deletingIds.has(row.id) || cleanVisible.value
       }
     ]
   }
@@ -280,12 +284,22 @@
     if (canBatchDelete.value) void confirmDelete('batch', [...selectedIds.value])
   }
 
+  function openCleanDialog() {
+    if (deletingBatch.value || deletingIds.size > 0) return
+    cleanVisible.value = true
+  }
+
   async function confirmDelete(action: DeleteAction, ids: string[]) {
-    if (!canDelete.value || pendingDelete.value || cleanVisible.value || loading.value) return
+    if (!canDelete.value || deletingBatch.value || cleanVisible.value || loading.value) return
     const isBatch = action === 'batch'
+    const id = ids[0]
+    if (isBatch ? deletingIds.size > 0 : deletingIds.has(id)) return
+
     const title = isBatch ? '批量删除操作日志' : '删除操作日志'
     const target = isBatch ? `选中的 ${ids.length} 条操作日志` : '这条操作日志'
-    pendingDelete.value = action
+    if (isBatch) deletingBatch.value = true
+    else deletingIds.add(id)
+
     try {
       await ElMessageBox.confirm(`确定删除${target}吗？删除后将从列表中隐藏。`, title, {
         type: 'warning',
@@ -297,19 +311,22 @@
         const count = await batchDeleteOperLogs({ ids })
         ElMessage.success(`已删除 ${count} 条操作日志`)
       } else {
-        await deleteOperLog(ids[0])
+        await deleteOperLog(id)
       }
       clearSelection()
       if (canList.value) await refreshRemove()
     } catch {
       // 用户取消或请求层已提示错误。
     } finally {
-      pendingDelete.value = undefined
+      if (isBatch) deletingBatch.value = false
+      else deletingIds.delete(id)
     }
   }
 
   function onCleaned() {
-    pagination.current = 1
-    refreshTable()
+    if (!canList.value) return
+    clearSelection()
+    getDataDebounced.cancel()
+    void getData()
   }
 </script>

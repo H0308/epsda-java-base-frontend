@@ -55,7 +55,7 @@
   const showSearchBar = ref(true)
   const editorVisible = ref(false)
   const assignVisible = ref(false)
-  const deleting = ref(false)
+  const deletingIds = reactive(new Set<string>())
   const currentRole = ref<Role>()
 
   const { columns, columnChecks, data, loading, replaceSearchParams, getData, refreshData } =
@@ -124,20 +124,27 @@
   }
 
   function getActions(row: Role): ButtonMoreItem[] {
+    const deleting = deletingIds.has(row.id)
     return [
-      { key: 'edit', label: '编辑角色', auth: permissions.update, icon: 'ri:edit-line' },
+      {
+        key: 'edit',
+        label: '编辑角色',
+        auth: permissions.update,
+        disabled: deleting,
+        icon: 'ri:edit-line'
+      },
       {
         key: 'assign',
         label: '分配权限',
         auth: permissions.perm,
-        disabled: !hasAuth(authPermissions.permission.list),
+        disabled: deleting || !hasAuth(authPermissions.permission.list),
         icon: 'ri:key-2-line'
       },
       {
         key: 'delete',
         label: '删除',
         auth: permissions.delete,
-        disabled: deleting.value || isBuiltIn(row),
+        disabled: deleting || isBuiltIn(row),
         icon: 'ri:delete-bin-line'
       }
     ]
@@ -149,14 +156,14 @@
   }
 
   async function handleAction(item: ButtonMoreItem, row: Role) {
-    if (item.disabled) return
+    if (item.disabled || deletingIds.has(row.id)) return
     if (item.key === 'edit') {
       openEditor(row)
     } else if (item.key === 'assign') {
       currentRole.value = row
       assignVisible.value = true
-    } else if (item.key === 'delete' && !isBuiltIn(row) && !deleting.value) {
-      deleting.value = true
+    } else if (item.key === 'delete' && !isBuiltIn(row)) {
+      deletingIds.add(row.id)
       try {
         const confirmed = await ElMessageBox.confirm(
           `确定删除角色「${row.roleName}」吗？`,
@@ -170,7 +177,7 @@
       } catch {
         // 请求层已提示错误。
       } finally {
-        deleting.value = false
+        deletingIds.delete(row.id)
       }
     }
   }

@@ -83,7 +83,8 @@
   const searchForm = ref<Api.Dict.SearchParams>({})
   const editorVisible = ref(false)
   const editorRow = ref<DictItem>()
-  const pendingAction = ref(false)
+  const pendingItemIds = reactive(new Set<string>())
+  const pendingAction = computed(() => pendingItemIds.size > 0)
 
   const {
     columns,
@@ -186,7 +187,7 @@
   }
 
   function getActions(row: DictItem): ButtonMoreItem[] {
-    const disabled = pendingAction.value
+    const disabled = pendingItemIds.has(row.id)
     return [
       { key: 'edit', label: '编辑', auth: permissions.update, disabled, icon: 'ri:edit-line' },
       {
@@ -207,13 +208,13 @@
   }
 
   async function handleAction(item: ButtonMoreItem, row: DictItem) {
-    if (item.disabled || pendingAction.value || (item.auth && !hasAuth(item.auth))) return
+    if (item.disabled || pendingItemIds.has(row.id) || (item.auth && !hasAuth(item.auth))) return
     if (item.key === 'edit') {
       openEditor(row)
       return
     }
 
-    pendingAction.value = true
+    pendingItemIds.add(row.id)
     try {
       if (item.key === 'status') {
         const code =
@@ -239,7 +240,7 @@
     } catch {
       // 请求层已提示错误。
     } finally {
-      pendingAction.value = false
+      pendingItemIds.delete(row.id)
     }
   }
 </script>

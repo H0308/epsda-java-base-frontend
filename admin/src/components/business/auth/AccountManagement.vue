@@ -82,7 +82,7 @@
   const showSearchBar = ref(true)
   const rolesVisible = ref(false)
   const selectedAccount = ref<Account>()
-  const pendingAction = ref(false)
+  const pendingAccountIds = reactive(new Set<string>())
 
   const searchItems = [
     {
@@ -186,7 +186,7 @@
   }
 
   function getActionItems(row: Account): ButtonMoreItem[] {
-    const busy = pendingAction.value
+    const busy = pendingAccountIds.has(row.id)
     const locked = busy || isCurrentAdmin(row)
     const statusLabel = row.status === EnableStatusCode.ENABLED ? '禁用' : '启用'
     const items: ButtonMoreItem[] = [
@@ -239,7 +239,7 @@
   }
 
   async function handleAction(item: ButtonMoreItem, row: Account) {
-    if (item.disabled || pendingAction.value) return
+    if (item.disabled || pendingAccountIds.has(row.id)) return
 
     if (item.key === 'edit' && 'username' in row) {
       emit('edit', row)
@@ -253,7 +253,7 @@
     }
     if (item.key !== 'avatar' && isCurrentAdmin(row)) return
 
-    pendingAction.value = true
+    pendingAccountIds.add(row.id)
     try {
       const message =
         item.key === 'resetPassword'
@@ -288,7 +288,7 @@
     } catch {
       // 请求层已提示错误。
     } finally {
-      pendingAction.value = false
+      pendingAccountIds.delete(row.id)
     }
   }
 </script>

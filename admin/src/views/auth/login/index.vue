@@ -9,7 +9,12 @@
         <div class="form">
           <h3 class="title">{{ $t('login.title') }}</h3>
           <p class="sub-title">使用管理员邮箱登录</p>
-          <ElRadioGroup v-model="method" class="mt-6" :disabled="loading" @change="clearSecrets">
+          <ElRadioGroup
+            v-model="method"
+            class="mt-6"
+            :disabled="loading || sending"
+            @change="clearSecrets"
+          >
             <ElRadioButton :value="LoginMethod.PASSWORD">邮箱密码</ElRadioButton>
             <ElRadioButton :value="LoginMethod.EMAIL_CODE">邮箱验证码</ElRadioButton>
           </ElRadioGroup>
@@ -20,7 +25,7 @@
             label-position="top"
             :model="form"
             :rules="rules"
-            :disabled="loading"
+            :disabled="loading || sending"
             @submit.prevent="handleSubmit"
           >
             <ElFormItem label="邮箱" prop="email">
@@ -130,7 +135,7 @@
 
   async function handleSendCode() {
     const formInstance = formRef.value
-    if (!formInstance || sending.value || remainingSeconds.value) return
+    if (!formInstance || loading.value || sending.value || remainingSeconds.value) return
 
     sending.value = true
     try {
@@ -146,7 +151,7 @@
 
   async function handleSubmit() {
     const formInstance = formRef.value
-    if (!formInstance || loading.value) return
+    if (!formInstance || loading.value || sending.value) return
 
     loading.value = true
     try {

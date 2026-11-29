@@ -9,10 +9,12 @@
 import { createI18n } from 'vue-i18n'
 import type { I18n, I18nOptions } from 'vue-i18n'
 import { LanguageEnum } from '@/enums/appEnum'
+import enMessages from './langs/en.json'
 import zhMessages from './langs/zh.json'
 
 const messages = {
-  [LanguageEnum.ZH]: zhMessages
+  [LanguageEnum.ZH]: zhMessages,
+  [LanguageEnum.EN]: enMessages
 }
 
 const i18nOptions: I18nOptions = {

@@ -87,7 +87,7 @@
   const editorVisible = ref(false)
   const activeNode = ref<Permission>()
   const activeParent = ref<Permission>()
-  const deleting = ref(false)
+  const deletingIds = reactive(new Set<string>())
 
   const { columns, columnChecks, data, loading, replaceSearchParams, getData, refreshData } =
     useTable({
@@ -157,20 +157,27 @@
   }
 
   function getActions(row: Permission): ButtonMoreItem[] {
+    const deleting = deletingIds.has(row.id)
     return [
       {
         key: 'child',
         label: '新增子节点',
         auth: permissions.create,
-        disabled: row.permType === PermissionTypeCode.BUTTON,
+        disabled: deleting || row.permType === PermissionTypeCode.BUTTON,
         icon: 'ri:node-tree'
       },
-      { key: 'edit', label: '编辑节点', auth: permissions.update, icon: 'ri:edit-line' },
+      {
+        key: 'edit',
+        label: '编辑节点',
+        auth: permissions.update,
+        disabled: deleting,
+        icon: 'ri:edit-line'
+      },
       {
         key: 'delete',
         label: '删除节点',
         auth: permissions.delete,
-        disabled: deleting.value,
+        disabled: deleting,
         icon: 'ri:delete-bin-line'
       }
     ]
@@ -183,19 +190,19 @@
   }
 
   async function handleAction(item: ButtonMoreItem, row: Permission) {
-    if (item.disabled) return
+    if (item.disabled || deletingIds.has(row.id)) return
 
     if (item.key === 'edit' || item.key === 'child') {
       openEditor(item.key, row)
       return
     }
-    if (item.key !== 'delete' || deleting.value) return
+    if (item.key !== 'delete') return
     if (row.children.length) {
       ElMessage.warning('请先删除或移走该节点的子节点')
       return
     }
 
-    deleting.value = true
+    deletingIds.add(row.id)
     try {
       const confirmed = await ElMessageBox.confirm(
         `确定删除权限节点「${row.permName}」吗？`,
@@ -209,7 +216,7 @@
     } catch {
       // 请求层已提示错误。
     } finally {
-      deleting.value = false
+      deletingIds.delete(row.id)
     }
   }
 </script>

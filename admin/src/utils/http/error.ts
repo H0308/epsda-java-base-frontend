@@ -91,13 +91,14 @@ export const resolveHttpStatusFromBizCode = (
   return match ? Number(match[1]) : fallback
 }
 
-const getErrorMessage = (status: number): string => {
+export const getErrorMessage = (status: number): string => {
   const errorMap: Record<number, string> = {
     [ApiStatus.unauthorized]: 'httpMsg.unauthorized',
     [ApiStatus.forbidden]: 'httpMsg.forbidden',
     [ApiStatus.notFound]: 'httpMsg.notFound',
     [ApiStatus.methodNotAllowed]: 'httpMsg.methodNotAllowed',
     [ApiStatus.requestTimeout]: 'httpMsg.requestTimeout',
+    [ApiStatus.tooManyRequests]: 'httpMsg.tooManyRequests',
     [ApiStatus.internalServerError]: 'httpMsg.internalServerError',
     [ApiStatus.badGateway]: 'httpMsg.badGateway',
     [ApiStatus.serviceUnavailable]: 'httpMsg.serviceUnavailable',

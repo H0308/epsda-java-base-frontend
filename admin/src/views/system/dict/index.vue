@@ -16,7 +16,7 @@
             <ElButton
               v-auth="dictPermissions.cache.refresh"
               :loading="refreshingAll"
-              :disabled="pendingAction"
+              :disabled="refreshingCode"
               @click="refreshAllCaches"
             >
               刷新全部缓存
@@ -80,7 +80,9 @@
   const drawerVisible = ref(false)
   const itemType = ref<DictType>()
   const refreshingAll = ref(false)
-  const pendingAction = ref(false)
+  const refreshingCode = ref(false)
+  const refreshingCache = computed(() => refreshingAll.value || refreshingCode.value)
+  const pendingTypeIds = reactive(new Set<string>())
 
   const {
     columns,
@@ -169,7 +171,7 @@
   }
 
   function getActions(row: DictType): ButtonMoreItem[] {
-    const busy = pendingAction.value || refreshingAll.value
+    const busy = pendingTypeIds.has(row.id)
     return [
       {
         key: 'items',
@@ -195,7 +197,7 @@
         key: 'cache',
         label: '刷新字典缓存',
         auth: dictPermissions.cache.refresh,
-        disabled: busy,
+        disabled: busy || refreshingCache.value,
         icon: 'ri:refresh-line'
       },
       {
@@ -216,13 +218,17 @@
       drawerVisible.value = true
       return
     }
-    if (pendingAction.value || refreshingAll.value) return
+    if (pendingTypeIds.has(row.id)) return
     if (item.key === 'edit') {
       openEditor(row)
       return
     }
 
-    pendingAction.value = true
+    const refreshingRowCache = item.key === 'cache'
+    if (refreshingRowCache && refreshingCache.value) return
+
+    pendingTypeIds.add(row.id)
+    if (refreshingRowCache) refreshingCode.value = true
     try {
       switch (item.key) {
         case 'status': {
@@ -259,13 +265,13 @@
     } catch {
       // 请求层已提示错误。
     } finally {
-      pendingAction.value = false
+      pendingTypeIds.delete(row.id)
+      if (refreshingRowCache) refreshingCode.value = false
     }
   }
 
   async function refreshAllCaches() {
-    if (refreshingAll.value || pendingAction.value || !hasAuth(dictPermissions.cache.refresh))
-      return
+    if (refreshingCache.value || !hasAuth(dictPermissions.cache.refresh)) return
 
     refreshingAll.value = true
     try {
