@@ -84,7 +84,7 @@
             opacity: !menuOpen ? 0 : 1
           }"
         >
-          {{ AppConfig.systemInfo.name }}
+          {{ siteStore.siteName }}
         </p>
       </div>
       <ElScrollbar :style="scrollbarStyle">
@@ -130,11 +130,11 @@
 </template>
 
 <script setup lang="ts">
-  import AppConfig from '@/config'
   import { MENU_DRAWER_MEDIA_QUERY } from '@/config/setting'
   import { useSettingStore } from '@/store/modules/setting'
   import { MenuTypeEnum, MenuWidth } from '@/enums/appEnum'
   import { useMenuStore } from '@/store/modules/menu'
+  import { useSiteStore } from '@/store/modules/site'
   import { containsMenuPath, getVisibleMenuItems, handleMenuJump } from '@/utils/navigation'
   import { formatMenuTitle } from '@/utils/router'
   import SidebarSubmenu from './widget/SidebarSubmenu.vue'
@@ -150,6 +150,7 @@
   const router = useRouter()
   const settingStore = useSettingStore()
   const menuStore = useMenuStore()
+  const siteStore = useSiteStore()
 
   const { getMenuOpenWidth, menuType, uniqueOpened, dualMenuShowText, menuOpen, getMenuTheme } =
     storeToRefs(settingStore)

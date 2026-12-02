@@ -31,7 +31,7 @@
 
 - **格式约定**：单引号、省略末尾分号、2 空格缩进、单行宽度 100 字符、无尾随逗号、`.vue` 文件中 `<script>` 与 `<style>` 顶层内容缩进 2 空格（`vueIndentScriptAndStyle: true`）。
 - **TypeScript 约束**：使用 `const` / `let` 禁止 `var`；虽然 ESLint 放宽了 `@typescript-eslint/no-explicit-any`，但业务层的接口参数、响应结果、表单模型、组件 `Props` 与 `Emits` **必须声明清晰类型**，仅在与第三方复杂内部结构交互且无法标注时才允许局部使用 `any` 并注明原因。
-- **组件声明与缓存一致**：所有路由页面组件及可复用组件必须显式声明 `defineOptions({ name: 'Xxx' })`；**页面组件的 `name` 必须与路由配置中的 `name` 完全一致**，否则 `KeepAlive` 多标签页缓存不会生效。
+- **组件声明与缓存一致**：所有路由页面组件及可复用组件必须显式声明 `defineOptions({ name: 'Xxx' })`；**页面组件的 `name` 必须与路由配置中的 `name` 完全一致**，否则 `KeepAlive` 多标签页缓存不会生效。后端菜单节点不携带路由 `name`，动态路由的 `name` 由 `router/core/adaptPermissionMenus.ts` 按组件路径查 `pageNamesByComponent` 映射得到；新增业务页面必须在该映射中登记（如 `['/system/param', 'SystemParam']`），未登记的页面会使用 `AuthPermissionNode-<id>` 作为路由名并关闭缓存。
 - **自动导入约定**：项目通过 `unplugin-auto-import` 自动导入 `vue`、`vue-router`、`pinia`、`@vueuse/core` 与 Element Plus API，通过 `unplugin-vue-components` 自动注册 Element Plus 组件与 `src/components/` 下的全局组件。直接复用自动导入能力即可，但涉及纯类型导入（如 `type FormInstance`、`type FormRules`）或独立 `.ts` 工具文件时应显式 `import`。
 - **样式规范**：优先使用 Tailwind CSS 4 原子类与框架既有主题变量（如 `text-g-800`、`art-card-sm`、`var(--default-bg-color)`），兼容亮色与暗黑模式，禁止硬编码在暗黑模式下失真的纯白/纯黑背景与文字色；局部复杂样式写在 `<style lang="scss" scoped>` 中，属性顺序遵循 `stylelint-config-recess-order`。
 - **图标与文案**：全站图标统一使用 `ArtSvgIcon` 配合 Iconify（优先 `ri:` 图标集），不混杂引入多套图标库。管理端已关闭多语言切换并固定为简体中文，新增业务页面直接使用清晰中文文案，无需维护英文语言包。
@@ -42,7 +42,7 @@
 
 ### 路径与统一响应对齐
 
-- **路径前缀**：所有接口路径统一以 `/api` 开头，并与后端分域约定一致：公开免登录接口为 `/api/auth/**`，管理员端业务接口为 `/api/admin/<biz>/**`。
+- **路径前缀**：所有接口路径统一以 `/api` 开头，并与后端分域约定一致：公开免登录接口为 `/api/auth/**`，公开只读配置接口为 `/api/public/<biz>/**`（如 `store/modules/site.ts` 启动时读取的系统名称），管理员端业务接口为 `/api/admin/<biz>/**`。
 - **鉴权请求头**：请求拦截器自动从 `useUserStore().accessToken` 读取令牌并写入 `Authorization: Bearer <JWT>`，业务层无需手动拼接认证头。
 - **统一响应解包**：后端统一返回 `ResultWrapper<T>` 结构 `{ code: string, message: string, data: T }`，成功码固定为 `'00000'`。请求封装层在校验成功码后自动解包返回 `data`，调用方拿到的直接是业务数据 `T`。
 - **错误与成功提示**：非 `'00000'` 响应或非 2xx HTTP 状态统一由拦截器转译为 `HttpError`（保留 HTTP 状态码 `code` 与 7 位业务错误码 `bizCode`）并默认弹出后端返回的 `message`；仅当业务需要静默处理或自定义提示时才传 `showErrorMessage: false`。写操作成功提示通过 `showSuccessMessage: true` 或在页面层给出明确反馈，按钮提交必须配合 `loading` 防止重复提交。

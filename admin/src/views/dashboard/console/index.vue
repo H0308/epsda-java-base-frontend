@@ -18,12 +18,12 @@
 </template>
 
 <script setup lang="ts">
-  import AppConfig from '@/config'
+  import { useSiteStore } from '@/store/modules/site'
   import { useUserStore } from '@/store/modules/user'
 
   defineOptions({ name: 'Console' })
 
-  const systemName = AppConfig.systemInfo.name
+  const { siteName: systemName } = storeToRefs(useSiteStore())
   const userStore = useUserStore()
   const { getUserInfo: userInfo } = storeToRefs(userStore)
 </script>

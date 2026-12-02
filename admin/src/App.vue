@@ -16,10 +16,22 @@
   import { toggleTransition } from './utils/ui/animation'
   import { checkStorageCompatibility } from './utils/storage'
   import { initializeTheme } from './hooks/core/useTheme'
+  import { useSiteStore } from './store/modules/site'
+  import { setPageTitle } from './utils/router'
+
+  const route = useRoute()
+  const siteStore = useSiteStore()
+
+  // 系统名称异步加载完成后刷新当前页面标题
+  watch(
+    () => siteStore.siteName,
+    () => setPageTitle(route)
+  )
 
   onBeforeMount(() => {
     toggleTransition(true)
     initializeTheme()
+    void siteStore.loadPublicParams()
   })
 
   onMounted(() => {

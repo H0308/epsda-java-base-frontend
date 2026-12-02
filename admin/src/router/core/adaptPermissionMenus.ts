@@ -11,6 +11,7 @@ const pageNamesByComponent = new Map([
   ['/system/auth/role', 'AuthRole'],
   ['/system/auth/permission', 'AuthPermission'],
   ['/system/dict', 'SystemDict'],
+  ['/system/param', 'SystemParam'],
   ['/system/oper-log', 'SystemOperLog']
 ])
 

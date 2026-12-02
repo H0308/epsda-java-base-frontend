@@ -3,7 +3,7 @@
   <div class="login-left-view">
     <div class="logo">
       <ArtLogo class="icon" size="46" />
-      <h1 class="title">{{ AppConfig.systemInfo.name }}</h1>
+      <h1 class="title">{{ siteStore.siteName }}</h1>
     </div>
 
     <div class="left-img">
@@ -71,9 +71,11 @@
 </template>
 
 <script setup lang="ts">
-  import AppConfig from '@/config'
   import loginIcon from '@imgs/svg/login_icon.svg'
+  import { useSiteStore } from '@/store/modules/site'
   import { themeAnimation } from '@/utils/ui/animation'
+
+  const siteStore = useSiteStore()
 
   // 定义 props
   defineProps<{

@@ -6,7 +6,7 @@
 
 新增业务接口联调前，先确认以下四项基础契约：
 
-- **接口路径分域**：管理端接口统一以 `/api/admin/<biz>/**` 开头，所有请求必须经由 `@/utils/http` 发起（自动写入 `Authorization: Bearer <JWT>`、校验 `'00000'` 并解包返回 `data`）。
+- **接口路径分域**：管理端接口统一以 `/api/admin/<biz>/**` 开头，登录前即需读取的只读配置接口以 `/api/public/<biz>/**` 开头，所有请求必须经由 `@/utils/http` 发起（自动写入 `Authorization: Bearer <JWT>`、校验 `'00000'` 并解包返回 `data`）。
 - **64 位雪花 ID 类型**：所有主键 ID、关联外键 ID 在前端接口类型与表单状态中统一声明为 `string`，禁止使用 `number`。
 - **统一分页格式**：请求参数使用 `pageNum` 与 `pageSize`，分页响应类型统一使用 `Api.Common.PaginatedResponse<T>`（结构为 `{ pageNum, pageSize, total, records }`）。
 - **错误与成功提示**：拦截器默认弹出非 `'00000'` 响应的错误提示；新增、编辑、删除等写操作建议在请求配置传入 `showSuccessMessage: true`，提交按钮必须配合 `loading` 防止重复提交。
@@ -105,7 +105,7 @@ export const examplePermissions = {
   import { useAuth } from '@/hooks/core/useAuth'
   import { useTable } from '@/hooks/core/useTable'
 
-  // 组件 name 必须与后端菜单树下发的路由 name 完全一致，否则 KeepAlive 缓存不生效
+  // 组件 name 必须与 adaptPermissionMenus.ts 中 pageNamesByComponent 登记的路由 name 完全一致，否则 KeepAlive 缓存不生效
   defineOptions({ name: 'ExamplePage' })
 
   const { hasAuth } = useAuth()
@@ -176,13 +176,20 @@ const { options, loading, getLabel, getTagType } = useDict('common_enable_status
 
 涉及人机行为滑块验证等认证通用交互时，优先复用 `admin/src/components/business/auth/` 下已沉淀的 `SliderCaptchaDialog.vue` 等组件。
 
+### 系统名称等站点配置
+
+页面需要展示系统名称时，读取 `useSiteStore().siteName`（`admin/src/store/modules/site.ts`），不要直接使用 `AppConfig.systemInfo.name`。该 store 在应用启动时从免登录接口 `/api/public/system/params` 读取后台配置的系统参数并持久化，`AppConfig` 中的值仅作为首次加载前的默认值。
+
 ## 配置动态菜单与联调验证
 
 管理端采用后端动态路由模式（`VITE_ACCESS_MODE = backend`）。页面编写完成后，在管理端「权限菜单管理」中按以下规则录入菜单节点：
 
 - **目录节点**：`component` 固定填写 `/index/index`。
-- **叶子页面节点**：二级及以下子路由的 `path` 填写相对路径（不以 `/` 开头）；`component` 对应 `src/views` 下的组件目录路径（例如 `/<module>/<page>`）；路由 `name` 必须与页面组件 `defineOptions({ name: 'Xxx' })` 完全一致。
+- **叶子页面节点**：二级及以下子路由的 `path` 填写相对路径（不以 `/` 开头）；`component` 对应 `src/views` 下的组件目录路径（例如 `/<module>/<page>`）。
 - **按钮权限节点**：挂载在对应页面节点下，权限标识（`authMark`）与 `<biz>Permissions.ts` 中的常量保持一致。
+- **菜单图标**：填写 Remix Icon 完整名称（如 `ri:equalizer-line`），与现有菜单保持一致；未带前缀的短名称只能识别 `adaptPermissionMenus.ts` 中 `seedIcons` 映射过的几项，其余会被补成 `lucide:` 前缀。
+
+后端菜单节点不携带路由 `name`，前端在 `admin/src/router/core/adaptPermissionMenus.ts` 中按组件路径查 `pageNamesByComponent` 映射得到路由 `name`。新增页面需要在该映射中登记一行（如 `['/<module>/<page>', 'ExamplePage']`），值与页面组件的 `defineOptions({ name: 'ExamplePage' })` 完全一致；未登记的页面会使用 `AuthPermissionNode-<id>` 作为路由名，并且不启用 `KeepAlive` 标签页缓存。
 
 配置完成后为对应角色勾选新菜单与按钮权限，重新登录或刷新菜单即可联调。若本地需要连接非默认端口的后端网关，在 `admin/.env.development.local` 中覆写 `VITE_API_PROXY_URL`（勿修改公共 `.env.development`）。
 
