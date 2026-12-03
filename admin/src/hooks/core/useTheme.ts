@@ -39,6 +39,23 @@ import { getDarkColor, getLightColor, setElementThemeColor } from '@/utils/ui'
 import { usePreferredDark } from '@vueuse/core'
 import { watch } from 'vue'
 
+/** 苹果风格界面在根元素上的标记属性值 */
+const APPLE_UI_VALUE = 'apple'
+
+/**
+ * 应用界面风格标记
+ * 使用 data-ui 属性而非 class，避免主题切换时 html 的 class 被整体覆盖
+ * @param enabled 是否启用现代简约风界面
+ */
+export function applyUiStyle(enabled: boolean) {
+  const el = document.documentElement
+  if (enabled) {
+    el.dataset.ui = APPLE_UI_VALUE
+  } else {
+    delete el.dataset.ui
+  }
+}
+
 export function useTheme() {
   const settingStore = useSettingStore()
 
@@ -157,6 +174,9 @@ export function initializeTheme() {
 
   // 应用主题
   applyThemeByMode()
+
+  // 应用界面风格（默认扁平风 / 现代简约风），持久化值或重置后均同步到根元素
+  watch(() => settingStore.appleUi, applyUiStyle, { immediate: true })
 
   // 如果是 AUTO 模式，监听系统主题变化（使用 VueUse 的响应式特性）
   if (settingStore.systemThemeMode === SystemThemeEnum.AUTO) {

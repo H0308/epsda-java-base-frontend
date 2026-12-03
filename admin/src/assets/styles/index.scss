@@ -21,3 +21,6 @@
 
 // 主题切换圆形扩散动画
 @use './core/theme-animation.scss';
+
+// 现代简约风界面，需放在最后以覆盖上方样式
+@use './core/apple.scss';

@@ -55,7 +55,9 @@ export const SETTING_DEFAULT_CONFIG = {
   /** 自定义圆角 */
   customRadius: '0.75',
   /** 容器宽度 */
-  containerWidth: ContainerWidthEnum.FULL
+  containerWidth: ContainerWidthEnum.FULL,
+  /** 是否启用现代简约风界面（false 为默认扁平风） */
+  appleUi: true
 }
 
 export function getSettingDefaults() {

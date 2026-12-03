@@ -101,6 +101,21 @@
           </ElPopover>
         </div>
 
+        <!-- 界面风格切换按钮（默认扁平风 / 现代简约风） -->
+        <ElTooltip
+          :content="uiStyleTip"
+          placement="bottom"
+          :show-after="300"
+        >
+          <ArtIconButton
+            :icon="appleUi ? 'ri:sparkling-2-fill' : 'ri:sparkling-2-line'"
+            class="ui-style-btn"
+            :class="{ 'is-active': appleUi }"
+            :aria-label="appleUi ? '切换为默认扁平风' : '切换为现代简约风'"
+            @click="switchUiStyle(!appleUi)"
+          />
+        </ElTooltip>
+
         <!-- 主题切换按钮 -->
         <ArtIconButton
           v-if="shouldShowThemeToggle"
@@ -126,7 +141,7 @@
   import { useMenuStore } from '@/store/modules/menu'
   import { useSiteStore } from '@/store/modules/site'
   import { mittBus } from '@/utils/sys'
-  import { themeAnimation } from '@/utils/ui/animation'
+  import { switchUiStyle, themeAnimation } from '@/utils/ui/animation'
   import { useCommon } from '@/hooks/core/useCommon'
   import { useHeaderBar } from '@/hooks/core/useHeaderBar'
   import ArtUserMenu from './widget/ArtUserMenu.vue'
@@ -152,9 +167,15 @@
     shouldShowThemeToggle
   } = useHeaderBar()
 
-  const { menuOpen, systemThemeColor, showSettingGuide, menuType, isDark, tabStyle } =
+  const { menuOpen, systemThemeColor, showSettingGuide, menuType, isDark, tabStyle, appleUi } =
     storeToRefs(settingStore)
   const { menuList } = storeToRefs(menuStore)
+
+  const uiStyleTip = computed(() =>
+    appleUi.value
+      ? '当前：现代简约风，点击切换为默认扁平风'
+      : '当前：默认扁平风，点击切换为现代简约风'
+  )
 
   const isLeftMenu = computed(() => menuType.value === MenuTypeEnum.LEFT)
   const isDualMenu = computed(() => menuType.value === MenuTypeEnum.DUAL_MENU)
@@ -249,6 +270,10 @@
 
   .exit-full-screen-btn:hover :deep(.art-svg-icon) {
     animation: shrink 0.6s forwards;
+  }
+
+  .ui-style-btn.is-active {
+    color: var(--theme-color);
   }
 
   @media screen and (width <= 768px) {

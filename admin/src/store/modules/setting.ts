@@ -47,6 +47,7 @@ export const useSettingStore = defineStore(
     const tabStyle = ref(SETTING_DEFAULT_CONFIG.tabStyle)
     const customRadius = ref(SETTING_DEFAULT_CONFIG.customRadius)
     const containerWidth = ref(SETTING_DEFAULT_CONFIG.containerWidth)
+    const appleUi = ref(SETTING_DEFAULT_CONFIG.appleUi)
 
     const getMenuTheme = computed((): MenuThemeType => {
       const list = AppConfig.themeList.filter((item) => item.theme === menuThemeType.value)
@@ -164,6 +165,10 @@ export const useSettingStore = defineStore(
       dualMenuShowText.value = show
     }
 
+    const setAppleUi = (enabled: boolean) => {
+      appleUi.value = enabled
+    }
+
     return {
       menuType,
       menuOpenWidth,
@@ -188,6 +193,7 @@ export const useSettingStore = defineStore(
       customRadius,
       dualMenuShowText,
       containerWidth,
+      appleUi,
       getMenuTheme,
       isDark,
       getMenuOpenWidth,
@@ -214,7 +220,8 @@ export const useSettingStore = defineStore(
       setMenuOpen,
       reload,
       setCustomRadius,
-      setDualMenuShowText
+      setDualMenuShowText,
+      setAppleUi
     }
   },
   {

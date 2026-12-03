@@ -28,7 +28,7 @@
  * @author Art Design Pro Team
  */
 import { useCommon } from '@/hooks/core/useCommon'
-import { useTheme } from '@/hooks/core/useTheme'
+import { applyUiStyle, useTheme } from '@/hooks/core/useTheme'
 import { SystemThemeEnum } from '@/enums/appEnum'
 import { useSettingStore } from '@/store/modules/setting'
 const { LIGHT, DARK } = SystemThemeEnum
@@ -61,6 +61,30 @@ export const themeAnimation = (e: any) => {
 const toggleTheme = () => {
   useTheme().switchThemeStyles(useSettingStore().systemThemeType === LIGHT ? DARK : LIGHT)
   useCommon().refresh()
+}
+
+/**
+ * 切换界面风格（默认扁平风 / 现代简约风），使用 View Transition 交叉淡入淡出，避免亮度突变
+ * @param enabled 是否启用苹果风格界面
+ */
+export const switchUiStyle = (enabled: boolean) => {
+  const settingStore = useSettingStore()
+  if (settingStore.appleUi === enabled) return
+
+  const update = () => {
+    settingStore.setAppleUi(enabled)
+    applyUiStyle(enabled)
+  }
+
+  if (!document.startViewTransition) {
+    update()
+    return
+  }
+
+  const el = document.documentElement
+  el.classList.add('ui-switching')
+  const transition = document.startViewTransition(update)
+  transition.finished.finally(() => el.classList.remove('ui-switching'))
 }
 
 /**

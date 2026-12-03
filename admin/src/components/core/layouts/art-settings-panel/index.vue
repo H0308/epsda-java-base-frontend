@@ -4,6 +4,8 @@
     <SettingDrawer v-model="showDrawer" @open="handleOpen" @close="handleClose">
       <!-- 头部关闭按钮 -->
       <SettingHeader @close="closeDrawer" />
+      <!-- 界面风格（默认扁平风 / 现代简约风） -->
+      <UiStyleSettings />
       <!-- 主题风格 -->
       <ThemeSettings />
       <!-- 菜单布局 -->
@@ -29,6 +31,7 @@
 
   import SettingDrawer from './widget/SettingDrawer.vue'
   import SettingHeader from './widget/SettingHeader.vue'
+  import UiStyleSettings from './widget/UiStyleSettings.vue'
   import ThemeSettings from './widget/ThemeSettings.vue'
   import MenuLayoutSettings from './widget/MenuLayoutSettings.vue'
   import MenuStyleSettings from './widget/MenuStyleSettings.vue'

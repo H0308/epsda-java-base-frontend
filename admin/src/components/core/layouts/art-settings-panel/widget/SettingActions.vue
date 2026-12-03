@@ -83,7 +83,8 @@
     { comment: '页面过渡效果', key: 'pageTransition' },
     { comment: '标签页样式', key: 'tabStyle' },
     { comment: '自定义圆角', key: 'customRadius' },
-    { comment: '容器宽度', key: 'containerWidth', enumMap: ENUM_MAPS.containerWidth }
+    { comment: '容器宽度', key: 'containerWidth', enumMap: ENUM_MAPS.containerWidth },
+    { comment: '是否启用现代简约风界面', key: 'appleUi' }
   ]
 
   /**
@@ -207,6 +208,7 @@
       settingStore.setTabStyle(config.tabStyle)
       settingStore.setCustomRadius(config.customRadius)
       settingStore.setContainerWidth(config.containerWidth)
+      settingStore.setAppleUi(config.appleUi)
 
       location.reload()
     } catch (error) {
